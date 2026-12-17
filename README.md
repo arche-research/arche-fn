@@ -2,7 +2,8 @@
 
 **Zero-Float Lean 4.36.0 Formal Verification & `#![no_std]` Constant-Time End-to-End Fixed-Point Engine for NIST FIPS 206 (`FN-DSA-512` & `FN-DSA-1024`)**
 
-- **Author:** Stella Tingjin Dong (Independent Researcher, ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
+- **Author:** Stella Tingjin Dong (Arche Research, ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
+- **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Enterprise Licensing, FIPS 206 Migration & Custom Audits](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org) · Grants: [`grants@arche-research.org`](mailto:grants@arche-research.org)
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`)
 - **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT` ([`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-MIT`](LICENSE-MIT))
@@ -209,6 +210,16 @@ Every line printed by `lake env lean -DwarningAsError=true ArcheFN/AxiomAudit.le
 'ArcheFN.<theorem_name>' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 (or the constructive subset `[propext, Quot.sound]`).
+
+## Enterprise Licensing, FIPS 206 Migration & Grants
+
+The reference Lean 4 formalization and portable `#![no_std]` Rust engine in this repository are dual-licensed under `Apache-2.0 OR MIT`. Hardware vendors, PKI/TLS operators, custody providers, and foundations seeking production deployment can engage **Arche Research** directly:
+
+- **NIST FIPS 206 (`FN-DSA`) Production Migration & Embedded Hardening:** Custom integration into HSMs, hardware wallets, ARM Cortex-M4 / RISC-V / SGX-TDX / `wasm32`, higher-order side-channel masking, empirical `dudect`/TVLA compliance, and official FIPS 206 CAVP alignment.
+- **Custom Formal Verification & Compiler Translation Validation:** Zero-`sorry` Lean 4 verification for post-quantum signature/KEM implementations and `Rust MIR / LLVM IR / assembly` equivalence auditing.
+- **Enterprise Support, Commercial Distributions & Advisory:** Commercial SLAs, custom licensing for hardened embedded/masked modules, and NIST PQC standardization advisory retainers.
+- **Public-Goods Ecosystem Grants:** Direct sponsorship for Milestones M1–M4 in [`docs/FIPS206_TECHNICAL_NOTE.md`](docs/FIPS206_TECHNICAL_NOTE.md).
+- **Contact:** [arche-research.org/#engage](https://arche-research.org/#engage) · Enterprise & Licensing: [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org) · Grants: [`grants@arche-research.org`](mailto:grants@arche-research.org) · Security & Standards: [`security@arche-research.org`](mailto:security@arche-research.org)
 
 ## Citation
 
