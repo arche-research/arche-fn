@@ -7,6 +7,7 @@
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`)
 - **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT` ([`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-MIT`](LICENSE-MIT))
+- **Archival DOI:** [`10.5281/zenodo.25324737`](https://doi.org/10.5281/zenodo.25324737) (Concept DOI: [`10.5281/zenodo.25324736`](https://doi.org/10.5281/zenodo.25324736))
 - **Technical Specification:** [`docs/FIPS206_TECHNICAL_NOTE.md`](docs/FIPS206_TECHNICAL_NOTE.md)
 
 ## The `Arche` Post-Quantum Verification Suite (Three Orthogonal Pillars)
@@ -232,6 +233,8 @@ Metadata is provided in [`CITATION.cff`](CITATION.cff) (CFF 1.2.0):
   version      = {1.0.0},
   year         = {2026},
   month        = dec,
+  doi          = {10.5281/zenodo.25324737},
+  url          = {https://github.com/arche-research/arche-fn},
   note         = {Independent Researcher, ORCID: 0009-0003-0636-4761},
   license      = {Apache-2.0 OR MIT}
 }

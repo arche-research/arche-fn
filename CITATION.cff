@@ -4,6 +4,9 @@ title: "ArcheFN: Zero-Float Lean 4 Verification and End-to-End Constant-Time Fix
 type: software
 version: "1.0.0"
 date-released: "2026-12-17"
+repository-code: "https://github.com/arche-research/arche-fn"
+url: "https://github.com/arche-research/arche-fn"
+doi: "10.5281/zenodo.25324737"
 license: Apache-2.0
 authors:
   - family-names: "Dong"
