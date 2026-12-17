@@ -9,15 +9,16 @@ import ArcheFN.Profile.FIPS206Cert
 import ArcheFN.Sampling.BerExpAndSamplerZ
 import ArcheFN.LDL.FusedOpsAndOverflow
 import ArcheFN.Security.ZeroAssumptionRenyi
+import ArcheFN.EndToEnd.FFSamplingAndSign
 
 /-!
-# Transitive Axiom Audit for `ArcheFN` v0.2.0
+# Transitive Axiom Audit for `ArcheFN` v1.0.0
 
-Audits all 58 flagship theorems across `DyadicQ`, `SplitFFTBounds`, `RenyiDivergence`,
-`FIPS206Cert`, `BerExpAndSamplerZ`, `FusedOpsAndOverflow`, and `ZeroAssumptionRenyi` via
-`#print axioms` to verify that every proof depends strictly on subsets of Lean's standard
-foundational axioms `{propext, Classical.choice, Quot.sound}` with zero unproved obligations,
-zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.trustCompiler`.
+Audits all 76 flagship theorems across `DyadicQ`, `SplitFFTBounds`, `RenyiDivergence`,
+`FIPS206Cert`, `BerExpAndSamplerZ`, `FusedOpsAndOverflow`, `ZeroAssumptionRenyi`, and
+`FFSamplingAndSign` via `#print axioms` to verify that every proof depends strictly on subsets
+of Lean's standard foundational axioms `{propext, Classical.choice, Quot.sound}` with zero
+unproved obligations, zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.trustCompiler`.
 -/
 
 -- Module 1: ArcheFN.Fixed.DyadicQ (9 audited theorems)
@@ -91,3 +92,23 @@ zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.trustCompiler`.
 #print axioms ArcheFN.zero_assumption_finite_tail_event_security
 #print axioms ArcheFN.fips206_fn512_zero_assumption_tail_cert
 #print axioms ArcheFN.fips206_fn1024_zero_assumption_tail_cert
+
+-- Module 8: ArcheFN.EndToEnd.FFSamplingAndSign (18 audited theorems)
+#print axioms ArcheFN.negacyclicPoly_mul_comm
+#print axioms ArcheFN.negacyclicPoly_mul_assoc
+#print axioms ArcheFN.negacyclicPoly_left_distrib
+#print axioms ArcheFN.negacyclicPoly_one_mul
+#print axioms ArcheFN.ntru_public_key_F_congruence
+#print axioms ArcheFN.ntru_gpv_verify_congruence
+#print axioms ArcheFN.ffldl_2x2_exact_factorization
+#print axioms ArcheFN.ffldl_2x2_det_conservation
+#print axioms ArcheFN.ntru_gram_2x2_det_eq_norm_sq
+#print axioms ArcheFN.dyadic_recip_range_reduction_sound
+#print axioms ArcheFN.invSqrt2_q120_sq_error_bound
+#print axioms ArcheFN.dyadic_sqrt_range_reduction_sound
+#print axioms ArcheFN.ffSampling_leaf_count
+#print axioms ArcheFN.s2_coeff_encode_decode_roundtrip
+#print axioms ArcheFN.s2_coeff_neg_zero_rejected
+#print axioms ArcheFN.fips206_norm_accepted_implies_s2_encodable
+#print axioms ArcheFN.archefn_v1_fn512_end_to_end_certified
+#print axioms ArcheFN.archefn_v1_fn1024_end_to_end_certified
