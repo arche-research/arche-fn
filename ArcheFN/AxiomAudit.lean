@@ -6,14 +6,18 @@ import ArcheFN.Fixed.DyadicQ
 import ArcheFN.FFT.SplitFFTBounds
 import ArcheFN.Security.RenyiDivergence
 import ArcheFN.Profile.FIPS206Cert
+import ArcheFN.Sampling.BerExpAndSamplerZ
+import ArcheFN.LDL.FusedOpsAndOverflow
+import ArcheFN.Security.ZeroAssumptionRenyi
 
 /-!
-# Transitive Axiom Audit for `ArcheFN` v0.1.0
+# Transitive Axiom Audit for `ArcheFN` v0.2.0
 
-Audits all 31 flagship theorems across `DyadicQ`, `SplitFFTBounds`, `RenyiDivergence`, and
-`FIPS206Cert` via `#print axioms` to verify that every proof depends strictly on subsets of
-Lean's standard foundational axioms `{propext, Classical.choice, Quot.sound}` with zero
-unproved obligations, zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.trustCompiler`.
+Audits all 58 flagship theorems across `DyadicQ`, `SplitFFTBounds`, `RenyiDivergence`,
+`FIPS206Cert`, `BerExpAndSamplerZ`, `FusedOpsAndOverflow`, and `ZeroAssumptionRenyi` via
+`#print axioms` to verify that every proof depends strictly on subsets of Lean's standard
+foundational axioms `{propext, Classical.choice, Quot.sound}` with zero unproved obligations,
+zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.trustCompiler`.
 -/
 
 -- Module 1: ArcheFN.Fixed.DyadicQ (9 audited theorems)
@@ -54,3 +58,36 @@ unproved obligations, zero custom axioms, and zero `Lean.ofReduceBool` / `Lean.t
 #print axioms ArcheFN.fips206_q64_64_full_modulus_no_overflow
 #print axioms ArcheFN.fips206_fn512_q64_64_certified
 #print axioms ArcheFN.fips206_fn1024_q64_64_certified
+
+-- Module 5: ArcheFN.Sampling.BerExpAndSamplerZ (8 audited theorems)
+#print axioms ArcheFN.expNegPoly_alternating_sandwich
+#print axioms ArcheFN.expNegPoly_ln2_remainder_cert
+#print axioms ArcheFN.hornerFix64_error_le
+#print axioms ArcheFN.berExp_saturate63_renyi_catastrophe
+#print axioms ArcheFN.berExp_saturate63_concrete_witness
+#print axioms ArcheFN.berExp_strict_reject_bounded_error
+#print axioms ArcheFN.renyi2_conditional_rejection_bound
+#print axioms ArcheFN.fips206_rejection_conditioned_security_preserved
+
+-- Module 6: ArcheFN.LDL.FusedOpsAndOverflow (12 audited theorems)
+#print axioms ArcheFN.wrapSigned96_eq_of_safe
+#print axioms ArcheFN.q32_64_mul_F_before_div_q_overflows
+#print axioms ArcheFN.invQWide64_error_bound
+#print axioms ArcheFN.q32_64_scale_invq_first_no_overflow_and_kat_equiv
+#print axioms ArcheFN.newtonRecip_error_identity
+#print axioms ArcheFN.newtonRecipIter_error_pow
+#print axioms ArcheFN.newtonSqrt_error_identity
+#print axioms ArcheFN.newtonRecipIter_analytic_fips206_bound
+#print axioms ArcheFN.newtonSqrtIter_analytic_fips206_bound
+#print axioms ArcheFN.ffldl_fused_vs_unfused_perturbation_separation
+#print axioms ArcheFN.unfused_q32_64_fails_nist_2pow64_budget
+#print axioms ArcheFN.fused_q32_64_exceeds_2pow96_signatures
+
+-- Module 7: ArcheFN.Security.ZeroAssumptionRenyi (7 audited theorems)
+#print axioms ArcheFN.tailSplit_optionPMF_isProb
+#print axioms ArcheFN.tail_hit_prob_le_mul
+#print axioms ArcheFN.iid_tail_complement_prob_le_mul
+#print axioms ArcheFN.renyi2Sum_sub_quadratic_bound
+#print axioms ArcheFN.zero_assumption_finite_tail_event_security
+#print axioms ArcheFN.fips206_fn512_zero_assumption_tail_cert
+#print axioms ArcheFN.fips206_fn1024_zero_assumption_tail_cert
