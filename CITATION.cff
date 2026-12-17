@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use ArcheFN in academic research, cryptographic engineering, or standardization analyses, please cite it using the metadata below."
+title: "ArcheFN: Zero-Float Lean 4 Verification and End-to-End Constant-Time Fixed-Point Engine for NIST FIPS 206 (FN-DSA)"
+type: software
+version: "1.0.0"
+date-released: "2026-12-17"
+license: Apache-2.0
+authors:
+  - family-names: "Dong"
+    given-names: "Stella Tingjin"
+    affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0003-0636-4761"
+keywords:
+  - "post-quantum cryptography"
+  - "NIST FIPS 206"
+  - "FN-DSA"
+  - "Falcon"
+  - "fixed-point arithmetic"
+  - "Renyi divergence"
+  - "Lean 4"
+  - "formal verification"
+  - "constant-time"
+  - "NTRU lattice signatures"
+abstract: >-
+  Clean-room zero-float Lean 4.36.0 formalization (6,075 LOC across 10 files, 76 foundationally
+  audited theorems) and companion #![no_std] constant-time Rust Q32.32/Q32.64/Q64.64 end-to-end
+  signing and verification engine (arche-fn-core v1.0.0, 4,478 LOC) for fixed-point NIST FIPS 206
+  (FN-DSA-512 and FN-DSA-1024), verified against an independent zero-shared-code Python 3 oracle
+  across 54 Known-Answer Tests on real Pornin-Prest NTRU keys and closing CVE-2026-77382 (32-bit
+  fractional sampler precision collapse), BerExp s >= 64 shift-saturation, outer signature
+  rejection-loop conditioning, Q32.64 order-of-operations overflow and analytic fused ffLDL >2^96
+  signature lifetime, zero-assumption finite-core plus tail-split Renyi divergence bounds, and
+  end-to-end NTRU GPV algebraic, range-reduced ffLDL, and Golomb-Rice non-malleability invariants.

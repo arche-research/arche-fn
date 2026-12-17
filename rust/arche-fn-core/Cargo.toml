@@ -1,0 +1,11 @@
+[package]
+name = "arche-fn-core"
+version = "1.0.0"
+edition = "2021"
+authors = ["Stella Tingjin Dong"]
+license = "Apache-2.0 OR MIT"
+description = "End-to-end zero-float, constant-time #![no_std] FN-DSA-512/1024 signing & verification engine and Q32.32/Q32.64/Q64.64 reference kernel for NIST FIPS 206 with bit-exact Lean 4 parity"
+keywords = ["post-quantum", "fips-206", "fn-dsa", "falcon", "fixed-point"]
+categories = ["cryptography", "no-std"]
+
+[dependencies]
