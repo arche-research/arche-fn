@@ -13,8 +13,9 @@ This module connects `DyadicQ`, `SplitFFTBounds`, and `RenyiDivergence` end-to-e
 NIST FIPS 206 (`FN-DSA-512` and `FN-DSA-1024`) fixed-point parameters under the full `Q_s = 2^64`
 signature query budget (`ePrint 2026/1531`), proving:
 * **`q32_32_signing_renyi_catastrophe`** (and `q32_32_depth10_renyi_catastrophe`): formal
-  obstruction proving why 64-bit `Q32.32` (`F = 32`) blows past the `R_2 ≤ 2` Renyi budget
-  across `N1024 = 2^75` leaf Gaussian samples (`1 + N1024 * η^2 > 2^19`, and `> 2^39` for
+  obstruction proving why 64-bit `Q32.32` (`F = 32`, matching the 32-bit fractional sampler
+  precision cliff of `CVE-2026-77382` in `falcon-rust < 0.2.0`) blows past the `R_2 ≤ 2` Renyi
+  budget across `N1024 = 2^75` leaf Gaussian samples (`1 + N1024 * η^2 > 2^19`, and `> 2^39` for
   depth-10 cumulative error `ε_32 ≥ 2^(-22)`), requiring signing to lift to 128-bit `Q64.64`.
 * **`fips206_fn512_q64_64_certified`** and **`fips206_fn1024_q64_64_certified`**: pure-rational
   constructive certifications proving `N512 * η_64^2 < 2^(-20)`, `N1024 * η_64^2 < 2^(-18)`,

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use ArcheFN in academic research, cryptographic engineering, or standardization analyses, please cite it using the metadata below."
+title: "ArcheFN: Zero-Float Lean 4 Verification and Constant-Time Fixed-Point Reference Kernel for NIST FIPS 206 (FN-DSA)"
+type: software
+version: "0.3.0"
+date-released: "2026-12-17"
+license: Apache-2.0
+authors:
+  - family-names: "Dong"
+    given-names: "Stella Tingjin"
+    affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0003-0636-4761"
+keywords:
+  - "post-quantum cryptography"
+  - "NIST FIPS 206"
+  - "FN-DSA"
+  - "Falcon"
+  - "fixed-point arithmetic"
+  - "Renyi divergence"
+  - "Lean 4"
+  - "formal verification"
+  - "constant-time"
+abstract: >-
+  Clean-room zero-float Lean 4.36.0 formalization (4,777 LOC, 58 foundationally audited theorems)
+  and companion #![no_std] constant-time Rust Q32.32/Q32.64/Q64.64 reference kernel for fixed-point
+  NIST FIPS 206 (FN-DSA-512 and FN-DSA-1024), closing CVE-2026-77382 (32-bit fractional sampler
+  precision collapse), BerExp s >= 64 shift-saturation, outer signature rejection-loop conditioning,
+  Q32.64 order-of-operations overflow and analytic fused ffLDL >2^96 signature lifetime, and
+  zero-assumption finite-core plus tail-split Renyi divergence bounds.

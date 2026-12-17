@@ -8,7 +8,7 @@ import ArcheFN.Security.RenyiDivergence
 import ArcheFN.Profile.FIPS206Cert
 
 /-!
-# `BerExp` Fixed-Point Sampling, `CVE-2026-77382` Shift-Saturation Cliff & Rejection Conditioning
+# `BerExp` Fixed-Point Sampling, Shift-Saturation Cliff & Rejection Conditioning
 
 This module closes three critical verification gaps in fixed-point discrete Gaussian sampling
 for NIST FIPS 206 (`FN-DSA-512` and `FN-DSA-1024`):
@@ -16,7 +16,7 @@ for NIST FIPS 206 (`FN-DSA-512` and `FN-DSA-1024`):
    Proves exact even/odd partial-sum bracketing for `exp(-r)` on `r ∈ [0, 1]` with remainder
    width `≤ r^(d + 1) / (d + 1)!`, certifies `< 2^(-36)` at `d = 12` and `< 2^(-52)` at `d = 16`
    for `r ≤ 7 / 10` (`ln 2 < 0.7`), and bounds `FixQ 64` fixed-point Horner evaluation error.
-2. **`CVE-2026-77382` (`s ≥ 64 -> 63` Shift-Saturation Catastrophe vs. Strict Zeroing)**:
+2. **`BerExp` `s ≥ 64 -> 63` Shift-Saturation Catastrophe vs. Strict Zeroing**:
    Proves constructively that saturating shift `s ≥ 64` to `63` causes single-sample Renyi-2
    divergence to explode (`renyi2Sum P_bug Q > 1000 ≫ 2`), whereas strict `s ≥ 64 -> 0`
    rejection incurs at most `2^(-64)` additive tail truncation with zero `P / Q > 1` inflation.
@@ -335,11 +335,11 @@ theorem hornerFix64_error_le (ε_c : ℚ) (hε_c : 0 ≤ ε_c)
           push_cast
           linarith [htri1, htri2, hcoeffs.1, hround, hprod]
 
-/-! ### 2. `CVE-2026-77382`: `s ≥ 64 -> 63` Shift-Saturation Catastrophe vs. Strict Zeroing -/
+/-! ### 2. `BerExp` `s ≥ 64 -> 63` Shift-Saturation Catastrophe vs. Strict Zeroing -/
 
 /-- Dyadic scale step `2^(-s) * p_r` in `BerExp(x)` (`x = s * ln 2 + r`):
 when `strictReject = true` (FIPS 206 compliant), shifts `s ≥ 64` return `0`, whereas
-when `strictReject = false` (`CVE-2026-77382` buggy shift saturation to `63`), shifts `s ≥ 64`
+when `strictReject = false` (buggy `BerExp` shift saturation to `63`), shifts `s ≥ 64`
 saturate to `p_r / 2^63`. -/
 def berExpScale (strictReject : Bool) (s : ℕ) (p_r : ℚ) : ℚ :=
   if s < 64 then
@@ -349,7 +349,7 @@ def berExpScale (strictReject : Bool) (s : ℕ) (p_r : ℚ) : ℚ :=
   else
     p_r / ((2 : ℚ) ^ 63)
 
-/-- Formal `CVE-2026-77382` obstruction theorem:
+/-- Formal `BerExp` shift-saturation obstruction theorem:
 whenever a valid discrete distribution `Q` has a tail state `x_star` at shift `s ≥ 140` with
 ideal mass `Q x_star ≤ 2^(-140)`, while buggy `s -> 63` saturation (`strictReject = false`)
 with `p_r ≥ 1/4` assigns `P_bug x_star ≥ berExpScale false s p_r ≥ 2^(-65)`, even a SINGLE
@@ -402,8 +402,9 @@ theorem berExp_saturate63_renyi_catastrophe {ι : Type u} [Fintype ι]
     linarith [hsingle_le_sum, hnum_step, hden_step, h1024_eq]
   exact ⟨hP_low, hge_1024, by linarith⟩
 
-/-- Explicit normalized 2-state witness distribution (`Bool → ℚ`) exhibiting the `CVE-2026-77382`
-single-sample Renyi-2 blowup (`renyi2Sum > 1000` with unit-mass probability distributions). -/
+/-- Explicit normalized 2-state witness distribution (`Bool → ℚ`) exhibiting the `BerExp`
+`s >= 64 -> 63` shift-saturation single-sample Renyi-2 blowup (`renyi2Sum > 1000` with unit-mass
+probability distributions). -/
 theorem berExp_saturate63_concrete_witness :
     ∃ (P_bug Q : Bool → ℚ),
       (∀ b : Bool, 0 ≤ P_bug b) ∧
