@@ -4,7 +4,7 @@
 
 - **Author:** Stella Tingjin Dong, Independent Researcher (ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
 - **Date:** December 17, 2026
-- **Verification Artifact:** `ArcheFN v1.0.0` (Lean `4.36.0` / Mathlib `v4.36.0`, `6,075` LOC across `10` files, `76/76` foundationally audited theorems; `#![no_std]` `#![forbid(unsafe_code)]` Rust end-to-end reference crate `arche-fn-core v1.0.0`, `4,478` LOC; `54/54` double-blind verified KATs via independent Python 3 oracle, `817` LOC)
+- **Verification Artifact:** `ArcheFN v1.0.0` (Lean `4.36.0` / Mathlib `v4.36.0`, `6,075` LOC across `10` files, `76/76` foundationally audited theorems; `#![no_std]` `#![forbid(unsafe_code)]` Rust end-to-end reference crate `arche-fn-core v1.0.0`, `4,478` LOC; `54/54` double-blind verified KATs via independent Python 3 oracle, `821` LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT`
 
 ## 1. Executive Summary & Motivation
@@ -130,21 +130,21 @@ Across all `6` keys and `9` message lengths (`0, 1, 32, 135, 136, 137, 512, 1024
 
 | Operation | Domain / Wire Size | Iterations | Mean Latency (`us/op`) | Throughput / Latency (`ns/op`) |
 | :--- | :--- | ---: | ---: | ---: |
-| `expand_secret_key_512` | `FN-DSA-512` (`ffLDL` + leaves) | `50` | `745.929` | `1,340 ops/s` |
-| `expand_secret_key_1024` | `FN-DSA-1024` (`ffLDL` + leaves) | `50` | `1,604.843` | `623 ops/s` |
-| `sign_fndsa_512_deterministic` | `FN-DSA-512` (`666 B` sig, `1.00` tries) | `50` | `551.294` | `1,813 ops/s` |
-| `sign_fndsa_1024_deterministic` | `FN-DSA-1024` (`1,280 B` sig, `1.00` tries) | `50` | `1,163.896` | `859 ops/s` |
-| `verify_fndsa_512` | `FN-DSA-512` (`897 B` PK, `666 B` sig) | `1,000` | `26.740` | `37,396 ops/s` |
-| `verify_fndsa_1024` | `FN-DSA-1024` (`1,793 B` PK, `1,280 B` sig) | `1,000` | `57.177` | `17,489 ops/s` |
-| `split_fft_q64_64_512 (k = 9)` | `CFixQ64` (`n = 512`) | `5,000` | `17.777` | `17,777.01 ns/op` |
-| `merge_fft_q64_64_512 (k = 9)` | `CFixQ64` (`n = 512`) | `5,000` | `15.403` | `15,403.41 ns/op` |
-| `split_fft_q64_64_1024 (k = 10)` | `CFixQ64` (`n = 1024`) | `5,000` | `37.244` | `37,244.29 ns/op` |
-| `merge_fft_q64_64_1024 (k = 10)` | `CFixQ64` (`n = 1024`) | `5,000` | `34.581` | `34,581.15 ns/op` |
-| `newton_recip_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `500,000` | `0.049` | `49.64 ns/op` |
-| `newton_sqrt_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `500,000` | `0.292` | `292.82 ns/op` |
-| `horner_exp_neg_q64_64 + ber_exp_strict_q64_64` | Degree-16 `Q64.64` | `500,000` | `0.037` | `37.19 ns/op` |
-| `ber_exp_strict_q64_64 (shift + mask)` | Branchless `Q64.64` | `2,000,000` | `0.000` | `0.86 ns/op` |
-| `base_sampler_rcdt_ct (18-entry 72-bit scan)` | Constant-time RCDT | `2,000,000` | `0.004` | `4.65 ns/op` |
+| `expand_secret_key_512` | `FN-DSA-512` (`ffLDL` + leaves) | `50` | `741.51` | `1,348 ops/s` |
+| `expand_secret_key_1024` | `FN-DSA-1024` (`ffLDL` + leaves) | `50` | `1,649.40` | `606 ops/s` |
+| `sign_fndsa_512_deterministic` | `FN-DSA-512` (`666 B` sig, `1.00` tries) | `50` | `563.38` | `1,774 ops/s` |
+| `sign_fndsa_1024_deterministic` | `FN-DSA-1024` (`1,280 B` sig, `1.00` tries) | `50` | `1,185.65` | `843 ops/s` |
+| `verify_fndsa_512` | `FN-DSA-512` (`897 B` PK, `666 B` sig) | `1,000` | `27.50` | `36,365 ops/s` |
+| `verify_fndsa_1024` | `FN-DSA-1024` (`1,793 B` PK, `1,280 B` sig) | `1,000` | `59.32` | `16,857 ops/s` |
+| `split_fft_q64_64_512 (k = 9)` | `CFixQ64` (`n = 512`) | `5,000` | `16.70` | `16,700 ns/op` |
+| `merge_fft_q64_64_512 (k = 9)` | `CFixQ64` (`n = 512`) | `5,000` | `15.51` | `15,510 ns/op` |
+| `split_fft_q64_64_1024 (k = 10)` | `CFixQ64` (`n = 1024`) | `5,000` | `37.12` | `37,120 ns/op` |
+| `merge_fft_q64_64_1024 (k = 10)` | `CFixQ64` (`n = 1024`) | `5,000` | `34.32` | `34,320 ns/op` |
+| `newton_recip_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `500,000` | `0.050` | `49.97 ns/op` |
+| `newton_sqrt_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `500,000` | `0.299` | `298.90 ns/op` |
+| `horner_exp_neg_q64_64 + ber_exp_strict_q64_64` | Degree-16 `Q64.64` | `500,000` | `0.039` | `39.26 ns/op` |
+| `ber_exp_strict_q64_64 (shift + mask)` | Branchless `Q64.64` | `2,000,000` | `0.001` | `0.88 ns/op` |
+| `base_sampler_rcdt_ct (18-entry 72-bit scan)` | Constant-time RCDT | `2,000,000` | `0.005` | `4.65 ns/op` |
 
 ## 6. Open Roadmap & Four Public-Goods Standardization Milestones
 

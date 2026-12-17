@@ -4,19 +4,19 @@
 
 - **Author:** Stella Tingjin Dong (Independent Researcher, ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`)
-- **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `817` Python LOC)
+- **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT` ([`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-MIT`](LICENSE-MIT))
 - **Technical Specification:** [`docs/FIPS206_TECHNICAL_NOTE.md`](docs/FIPS206_TECHNICAL_NOTE.md)
 
 ## The `Arche` Post-Quantum Verification Suite (Three Orthogonal Pillars)
 
-`ArcheFN` is **Pillar III** of the clean-room `Arche` Lean 4 post-quantum verification suite:
+`ArcheFN` is **Pillar III** of the clean-room `Arche` Lean 4.36.0 post-quantum verification suite (`17,577` total Lean LOC, `181/181` declarations audited strictly over Lean 4's foundational axioms `{propext, Classical.choice, Quot.sound}` — zero `sorry`, zero `Float`/`Real`, zero `native_decide`):
 
 | Pillar | Project | Orthogonal Domain | Mathematical Foundation & Cross-Pillar Bridge |
 | :--- | :--- | :--- | :--- |
-| **Pillar I** | `ArcheFold` | Code-Based IOPP & Proximity (`Folded-RS` SNARKs) | KoalaBear $\mathbb{F}_{p^{12}}$ arc-sampled Folded-RS MCA ($\leftrightarrow$ bridged to Pillar II via `Northstar`) |
-| **Pillar II** | `ArcheLat` | Lattice Folding & Verifiable FHE | Cyclotomic $R_q = \mathbb{Z}_q[X]/(X^d+1)$, tight challenges, Rényi-2 blinding & `Northstar` KoalaBear bridge |
-| **Pillar III** | **`ArcheFN`** *(this repo)* | **NIST FIPS 206 Signatures (`FN-DSA` / Falcon)** | Zero-float `Q64.64` NTRU fixed-point signing ($\leftrightarrow$ shares pure-$\mathbb{Q}$ Rényi-2 calculus with Pillar II) |
+| **Pillar I** | [`ArcheFold`](https://github.com/arche-research/arche-fold) (`v1.1.0`) | Code-Based IOPP & Proximity (`Folded-RS` SNARKs) | KoalaBear $\mathbb{F}_{p^{12}}$ arc-sampled Folded-RS MCA (`5,465` LOC, `37/37` thms; $\leftrightarrow$ bridged to Pillar II via `Northstar`) |
+| **Pillar II** | [`ArcheLat`](https://github.com/arche-research/arche-lat) (`v1.0.0`) | Lattice Folding & Verifiable FHE | Cyclotomic $R_q = \mathbb{Z}_q[X]/(X^d+1)$, tight challenges, Rényi-2 blinding & `Northstar` KoalaBear bridge (`6,037` LOC, `68/68` decls) |
+| **Pillar III** | **[`ArcheFN`](https://github.com/arche-research/arche-fn)** *(this repo, `v1.0.0`)* | **NIST FIPS 206 Signatures (`FN-DSA` / Falcon)** | Zero-float `Q64.64` NTRU fixed-point signing (`6,075` LOC, `76/76` thms; $\leftrightarrow$ shares pure-$\mathbb{Q}$ Rényi-2 calculus with Pillar II) |
 
 ## Overview
 
@@ -35,7 +35,7 @@
 5. **End-to-End `FN-DSA-512` / `FN-DSA-1024` Algebraic, Range-Reduced `ffLDL`, Codec & 54-KAT Double-Blind Closure (`Module 8` + `arche-fn-core v1.0.0`)**
    `ArcheFN/EndToEnd/FFSamplingAndSign.lean` proves exact negacyclic ring laws on `ℤ[X]/(X^n + 1)` (`negacyclicPoly_mul_comm`, `negacyclicPoly_mul_assoc`), the division-free NTRU GPV verification congruence `s_1 + s_2 * h ≡ c (mod 12289)` (`ntru_gpv_verify_congruence`), `2 x 2` Hermitian `ffLDL` factorization and determinant conservation (`|f*G - g*F|^2 = q^2`), division-free positive dyadic range reduction `(0, infinity) -> [25/16, 4]` via `invSqrt2Q120` (`|invSqrt2Q120^2 - 1/2| < 2^(-119)`), canonical Golomb-Rice `s_2` injectivity and strict `-0` rejection (`s2_coeff_neg_zero_rejected`), and capstone theorems `archefn_v1_fn512_end_to_end_certified` and `archefn_v1_fn1024_end_to_end_certified`. On the Rust side, `arche-fn-core v1.0.0` executes full `#![no_std]` zero-float `SHAKE256` (`FIPS 202`), `HashToPoint`, mod-`12289` negacyclic NTT (`psi_2048 = 7`, `psi_1024 = 49`), `ffLDL` secret-key expansion, constant-time bimodal `SamplerZ` / `ffSampling`, and fixed-size (`666 B` / `1,280 B`) Golomb-Rice signing and verification across 54 double-blind verified KATs.
 
-## Repository Architecture (`11,370` Total Source & Test LOC)
+## Repository Architecture (`11,374` Total Source & Test LOC)
 
 ```text
 arche-fn/
@@ -66,8 +66,8 @@ arche-fn/
 │       ├── parity_and_bench.rs               # Bit-exact Lean 4 differential parity suite & kernel micro-benchmarks (666 LOC)
 │       └── e2e_fndsa_kat.rs                  # 54 E2E KATs, Q32.64==Q64.64 parity, 10 tamper probes & E2E benchmarks (874 LOC)
 ├── scripts/
-│   ├── gen_ntru_test_keys.py                 # Zero-float Pornin-Prest NTRU keypair generator (f*G - g*F = 12289) (403 LOC)
-│   └── verify_fndsa_e2e_oracle.py            # Zero-shared-code double-blind Python 3 stdlib verification oracle (414 LOC)
+│   ├── gen_ntru_test_keys.py                 # Zero-float Pornin-Prest NTRU keypair generator (f*G - g*F = 12289) (405 LOC)
+│   └── verify_fndsa_e2e_oracle.py            # Zero-shared-code double-blind Python 3 stdlib verification oracle (416 LOC)
 ├── tests/fixtures/
 │   ├── fndsa_ntru_keys.json                  # 3 real FN-DSA-512 + 3 real FN-DSA-1024 Pornin-Prest NTRU keypairs
 │   └── archefn_v1_54kat_receipt.json         # 54 deterministic E2E FN-DSA-512/1024 signature KAT receipts
@@ -162,32 +162,32 @@ Every theorem below is audited in [`ArcheFN/AxiomAudit.lean`](ArcheFN/AxiomAudit
 
 ## `#![no_std]` Constant-Time Rust End-to-End Engine (`rust/arche-fn-core v1.0.0`)
 
-`arche-fn-core` implements the verified Lean 4 integer definitions bit-for-bit with `#![no_std]`, `#![forbid(unsafe_code)]`, zero external dependencies in `Cargo.toml`, zero heap allocation (`no alloc`), zero floating-point types or instructions, and branchless constant-time execution across `ber_exp_strict_q64_64`, `base_sampler_rcdt_ct`, `sampler_z_q64_64_ct`, `recip_pos_fused_q64_64`, `sqrt_pos_fused_q64_64`, and `check_fips206_sig_norm`.
+`arche-fn-core` implements the verified Lean 4 integer definitions bit-for-bit with `#![no_std]`, `#![forbid(unsafe_code)]`, zero external dependencies in `Cargo.toml`, zero heap allocation (`no alloc`), zero floating-point types or instructions, and source-level branchless constant-time execution across `ber_exp_strict_q64_64`, `base_sampler_rcdt_ct`, `sampler_z_q64_64_ct`, `recip_pos_fused_q64_64`, `sqrt_pos_fused_q64_64`, and `check_fips206_sig_norm` (compiler-backend translation validation and empirical `dudect` TVLA are tracked in Milestones M2–M3).
 
 ### Measured End-to-End `FN-DSA` Benchmarks (Apple Silicon, `rustc 1.100.0 --release`)
 
 | End-to-End Operation | Parameter Set | Wire Sizes (`PK` / `Sig`) | Mean Latency (`us/op`) | Throughput (`ops/s`) | Property |
 | :--- | :--- | :--- | ---: | ---: | :--- |
-| `expand_secret_key_512` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `745.929` | `1,340` | Range-reduced `Q64.64` `ffLDL` + `sigma / sqrt(d)` leaves |
-| `expand_secret_key_1024` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `1,604.843` | `623` | Stack-safe caller-supplied `ExpandedKey1024` |
-| `sign_fndsa_512_deterministic` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `551.294` | `1,813` | `1/q`-first `Q32.64 == Q64.64` target, `1.00` mean GPV attempts |
-| `sign_fndsa_1024_deterministic` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `1,163.896` | `859` | `1/q`-first `Q32.64 == Q64.64` target, `1.00` mean GPV attempts |
-| `verify_fndsa_512` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `26.740` | `37,396` | `SHAKE256` + `NTT` (`psi_1024 = 49`) + strict `-0`/pad/norm check |
-| `verify_fndsa_1024` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `57.177` | `17,489` | `SHAKE256` + `NTT` (`psi_2048 = 7`) + strict `-0`/pad/norm check |
+| `expand_secret_key_512` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `741.51` | `1,348` | Range-reduced `Q64.64` `ffLDL` + `sigma / sqrt(d)` leaves |
+| `expand_secret_key_1024` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `1,649.40` | `606` | Stack-safe caller-supplied `ExpandedKey1024` |
+| `sign_fndsa_512_deterministic` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `563.38` | `1,774` | `1/q`-first `Q32.64 == Q64.64` target, `1.00` mean GPV attempts |
+| `sign_fndsa_1024_deterministic` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `1,185.65` | `843` | `1/q`-first `Q32.64 == Q64.64` target, `1.00` mean GPV attempts |
+| `verify_fndsa_512` | `FN-DSA-512` (`n = 512`) | `897 B` / `666 B` | `27.50` | `36,365` | `SHAKE256` + `NTT` (`psi_1024 = 49`) + strict `-0`/pad/norm check |
+| `verify_fndsa_1024` | `FN-DSA-1024` (`n = 1024`) | `1,793 B` / `1,280 B` | `59.32` | `16,857` | `SHAKE256` + `NTT` (`psi_2048 = 7`) + strict `-0`/pad/norm check |
 
 ### Measured Kernel Primitive Micro-Benchmarks (Apple Silicon, `rustc 1.100.0 --release`)
 
 | Kernel Operation | Format / Domain | Latency (`us/op`) | Latency (`ns/op`) | Accuracy / Property |
 | :--- | :--- | ---: | ---: | :--- |
-| `split_fft_q64_64_512` (`n = 512, k = 9`) | `CFixQ64` (`Q64.64`) | `17.777` | `17,777.01` | Round-trip max `23,766` ULPs (`< 2^(-49.4)`) |
-| `merge_fft_q64_64_512` (`n = 512, k = 9`) | `CFixQ64` (`Q64.64`) | `15.403` | `15,403.41` | Zero signed 128-bit overflow on `[-6144, 6144]` |
-| `split_fft_q64_64_1024` (`n = 1024, k = 10`) | `CFixQ64` (`Q64.64`) | `37.244` | `37,244.29` | Round-trip max `25,714` ULPs (`< 2^(-49.3)`) |
-| `merge_fft_q64_64_1024` (`n = 1024, k = 10`) | `CFixQ64` (`Q64.64`) | `34.581` | `34,581.15` | Zero signed 128-bit overflow on `[-6144, 6144]` |
-| `newton_recip_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `0.049` | `49.64` | `< 2^(-63)` across `[(5/4)^2, 2^2]`, zero `div` |
-| `newton_sqrt_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `0.292` | `292.82` | `< 2^(-63)` across `[(5/4)^2, 2^2]`, zero `div` |
-| `horner_exp_neg_q64_64` + `ber_exp_strict_q64_64` | Degree-16 `Q64.64` | `0.037` | `37.19` | `<= 17` ULPs vs 120-bit Maclaurin, `s >= 64 -> 0` |
-| `ber_exp_strict_q64_64` (shift + mask) | Branchless `Q64.64` | `0.000` | `0.86` | Constant-time `s >= 64 -> 0` shift-saturation immunity |
-| `base_sampler_rcdt_ct` | 18-entry 72-bit RCDT | `0.004` | `4.65` | Branchless full-table scan (`z in 0..=18`) |
+| `split_fft_q64_64_512` (`n = 512, k = 9`) | `CFixQ64` (`Q64.64`) | `16.70` | `16,700` | Round-trip max `23,766` ULPs (`< 2^(-49.4)`) |
+| `merge_fft_q64_64_512` (`n = 512, k = 9`) | `CFixQ64` (`Q64.64`) | `15.51` | `15,510` | Zero signed 128-bit overflow on `[-6144, 6144]` |
+| `split_fft_q64_64_1024` (`n = 1024, k = 10`) | `CFixQ64` (`Q64.64`) | `37.12` | `37,120` | Round-trip max `25,714` ULPs (`< 2^(-49.3)`) |
+| `merge_fft_q64_64_1024` (`n = 1024, k = 10`) | `CFixQ64` (`Q64.64`) | `34.32` | `34,320` | Zero signed 128-bit overflow on `[-6144, 6144]` |
+| `newton_recip_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `0.050` | `49.97` | `<= 1` ULP on `[25/16, 4]`, `<= 2` ULPs on `[2^(-12), 32,000]`, zero `div` |
+| `newton_sqrt_fused_q64_64` | Wide `Q7.120 -> Q64.64` | `0.299` | `298.90` | Division-free Heron/Newton + 120-bit `invSqrt2Q120`, zero `div` |
+| `horner_exp_neg_q64_64` + `ber_exp_strict_q64_64` | Degree-16 `Q64.64` | `0.039` | `39.26` | `<= 17` ULPs vs 120-bit Maclaurin, `s >= 64 -> 0` |
+| `ber_exp_strict_q64_64` (shift + mask) | Branchless `Q64.64` | `0.001` | `0.88` | Constant-time `s >= 64 -> 0` shift-saturation immunity |
+| `base_sampler_rcdt_ct` | 18-entry 72-bit RCDT | `0.005` | `4.65` | Branchless full-table scan (`z in 0..=18`) |
 
 ## Offline Reproduction, 54-KAT Double-Blind Oracle & Foundational Axiom Audit
 
