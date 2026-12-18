@@ -2,23 +2,40 @@
 
 **Zero-Float Lean 4.36.0 Formal Verification & `#![no_std]` Constant-Time End-to-End Fixed-Point Engine for NIST FIPS 206 (`FN-DSA-512` & `FN-DSA-1024`)**
 
-- **Author:** Stella Tingjin Dong (Arche Research, ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
-- **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Enterprise Licensing, FIPS 206 Migration & Custom Audits](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org) · Grants: [`grants@arche-research.org`](mailto:grants@arche-research.org)
-- **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`)
+- **Founder & Principal Architect:** Stella Tingjin Dong (Arche & Logos Research · Universal Axioms, Deterministic Causal Runtimes & Machine-Verified Systems · ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
+- **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Logos (Universal Causal Runtime, Launching April 2027)](https://arche-research.org/#mandate) · [Enterprise & Grants](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org)
+- **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`, zero hardware `div`)
 - **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT` ([`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-MIT`](LICENSE-MIT))
 - **Archival DOI:** [`10.5281/zenodo.25324737`](https://doi.org/10.5281/zenodo.25324737) (Concept DOI: [`10.5281/zenodo.25324736`](https://doi.org/10.5281/zenodo.25324736))
 - **Technical Specification:** [`docs/FIPS206_TECHNICAL_NOTE.md`](docs/FIPS206_TECHNICAL_NOTE.md)
 
-## The `Arche` Post-Quantum Verification Suite (Three Orthogonal Pillars)
+### Headline Impact (`Prior Fixed-Point Cliffs → ArcheFN v1.0.0`)
 
-`ArcheFN` is **Pillar III** of the clean-room `Arche` Lean 4.36.0 post-quantum verification suite (`17,577` total Lean LOC, `181/181` declarations audited strictly over Lean 4's foundational axioms `{propext, Classical.choice, Quot.sound}` — zero `sorry`, zero `Float`/`Real`, zero `native_decide`):
+| Metric | Prior Ecosystem / Literature Risk | **`ArcheFN v1.0.0`** | Structural Gain |
+| :--- | :--- | :--- | :--- |
+| **NIST FIPS 206 On-Wire Footprint** | `ML-DSA-44` (`3,732 B`) · `SLH-DSA` (`7,888 B`) · FPU blocked HSMs | **`1,563 B`** (`897 B` PK + `666 B` sig) · **`0` floats / `0 B` heap / `0` hw `div`** | **Unlocks `2.39×–5.05×` smaller PQ signatures for FPU-less silicon** |
+| **Signature Security Lifetime** (`ePrint 2026/2431`) | Unfused `Q32.64` breaches `R₂ ≤ 2` at **`2⁵⁵ < 2⁶⁴`** | Analytic Newton fused `ffLDL` certifies **`2⁹⁶` signatures** | **`+41` bits rescued · `+32b` past NIST `2⁶⁴` lifetime** |
+| **Active Vulnerability Cliffs Refuted** | `CVE-2026-77382` (`R₂ > 2³⁹`) · `c-fn-dsa` `s≥64→63` (`R₂ ≥ 1,024`) | Strict `1/q`-first `Q32.64 == Q64.64` + **`0.88 ns`** branchless masking | **Formal proof of catastrophe + `0`-bit KAT parity fix** |
+| **End-to-End Rust Throughput & Blind Audit** | Floating-point FPU / empirical sweeps / unproved infinite-series axioms | **`563.38 μs`** sign (`1,774/s`) · **`27.50 μs`** verify (**`36,365/s`**) | **`54/54` blind KATs · `24/24` tamper rejects · `0 Real`, `0 tsum`** |
+
+## Orthogonal Verification Topology & Crypto-Agility (`Arche` Series I)
+
+`ArcheFN` is **Pillar III** of [`Arche`](https://github.com/arche-research) Series I (`17,577` total Lean 4.36.0 LOC, `181/181` declarations audited strictly over `{propext, Classical.choice, Quot.sound}` — zero `sorry`, zero `Float`/`Real`, zero `native_decide`):
+
+<p align="center">
+  <a href="https://arche-research.org/#trilogy">
+    <img src="https://raw.githubusercontent.com/arche-research/.github/main/assets/arche-trilogy-architecture.svg" alt="Arche Series I Orthogonal Verification Topology and Heterogeneous Crypto-Agility" width="100%" />
+  </a>
+</p>
 
 | Pillar | Project | Orthogonal Domain | Mathematical Foundation & Cross-Pillar Bridge |
 | :--- | :--- | :--- | :--- |
-| **Pillar I** | [`ArcheFold`](https://github.com/arche-research/arche-fold) (`v1.1.0`) | Code-Based IOPP & Proximity (`Folded-RS` SNARKs) | KoalaBear $\mathbb{F}_{p^{12}}$ arc-sampled Folded-RS MCA (`5,465` LOC, `37/37` thms; $\leftrightarrow$ bridged to Pillar II via `Northstar`) |
-| **Pillar II** | [`ArcheLat`](https://github.com/arche-research/arche-lat) (`v1.0.0`) | Lattice Folding & Verifiable FHE | Cyclotomic $R_q = \mathbb{Z}_q[X]/(X^d+1)$, tight challenges, Rényi-2 blinding & `Northstar` KoalaBear bridge (`6,037` LOC, `68/68` decls) |
-| **Pillar III** | **[`ArcheFN`](https://github.com/arche-research/arche-fn)** *(this repo, `v1.0.0`)* | **NIST FIPS 206 Signatures (`FN-DSA` / Falcon)** | Zero-float `Q64.64` NTRU fixed-point signing (`6,075` LOC, `76/76` thms; $\leftrightarrow$ shares pure-$\mathbb{Q}$ Rényi-2 calculus with Pillar II) |
+| **Pillar I** | [`ArcheFold`](https://github.com/arche-research/arche-fold) (`v1.1.0`) | Information-Theoretic Code-Based IOPP (`Folded-RS`) | KoalaBear $\mathbb{F}_{p^{12}}$ arc-sampled Folded-RS MCA (`5,465` LOC, `37/37` thms; $\leftrightarrow$ bridged to Pillar II via `Northstar`) |
+| **Pillar II** | [`ArcheLat`](https://github.com/arche-research/arche-lat) (`v1.0.0`) | Cyclotomic Lattice Folding & Verifiable FHE | Cyclotomic $R_q = \mathbb{Z}_q[X]/(X^d+1)$, tight challenges (`4.13×`), Rényi-2 blinding (`k=28→5`, `5.86×` faster) & `Northstar` $\mathbb{F}_{p^{12}}$ bridge (`6,037` LOC, `68/68` decls) |
+| **Pillar III** | **[`ArcheFN`](https://github.com/arche-research/arche-fn)** *(this repo, `v1.0.0`)* | **NIST FIPS 206 Zero-Float Signatures (`FN-DSA`)** | Zero-float `Q64.64` NTRU fixed-point signing (`2⁵⁵→2⁹⁶` sigs, `563/27.5 μs`, `6,075` LOC, `76/76` thms; $\leftrightarrow$ shares pure-$\mathbb{Q}$ Rényi-2 calculus with Pillar II) |
+
+> **Architecture Note — Homologous Verification Kernel, Heterogeneous Crypto-Agility:** All three Series I pillars share one Lean 4.36.0 bare-kernel verification substrate while decoupling hardness assumptions. In the **Nominal Performance Regime** (`Lattice + Code-Based IOPP`), `ArcheFN` + `ArcheLat` + `ArcheFold` maximize bandwidth and latency efficiency. In a **Lattice-Fallback Regime** (`Lattice-Free: Code + Hash`), because **`ArcheFold` itself is information-theoretically sound—assuming neither lattices nor hashes in its core proof** (symmetric hashing enters only via Merkle/Fiat–Shamir SNARK compilation)—systems can decouple `ArcheLat` and `ArcheFN` while retaining the same Lean 4 trust base and pairing `ArcheFold` with hash-based signature primitives.
 
 ## Overview
 
@@ -214,7 +231,7 @@ Every line printed by `lake env lean -DwarningAsError=true ArcheFN/AxiomAudit.le
 
 ## Enterprise Licensing, FIPS 206 Migration & Grants
 
-The reference Lean 4 formalization and portable `#![no_std]` Rust engine in this repository are dual-licensed under `Apache-2.0 OR MIT`. Hardware vendors, PKI/TLS operators, custody providers, and foundations seeking production deployment can engage **Arche Research** directly:
+The reference Lean 4 formalization and portable `#![no_std]` Rust engine in this repository are dual-licensed under `Apache-2.0 OR MIT`. Hardware vendors, PKI/TLS operators, custody providers, and foundations seeking production deployment or `Logos` Early Access (April 2027) can engage **Arche & Logos Research** directly:
 
 - **NIST FIPS 206 (`FN-DSA`) Production Migration & Embedded Hardening:** Custom integration into HSMs, hardware wallets, ARM Cortex-M4 / RISC-V / SGX-TDX / `wasm32`, higher-order side-channel masking, empirical `dudect`/TVLA compliance, and official FIPS 206 CAVP alignment.
 - **Custom Formal Verification & Compiler Translation Validation:** Zero-`sorry` Lean 4 verification for post-quantum signature/KEM implementations and `Rust MIR / LLVM IR / assembly` equivalence auditing.
