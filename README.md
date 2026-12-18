@@ -2,8 +2,8 @@
 
 **Zero-Float Lean 4.36.0 Formal Verification & `#![no_std]` Constant-Time End-to-End Fixed-Point Engine for NIST FIPS 206 (`FN-DSA-512` & `FN-DSA-1024`)**
 
-- **Founder & Principal Architect:** Stella Tingjin Dong (Arche & Logos Research · Universal Axioms, Deterministic Causal Runtimes & Machine-Verified Systems · ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
-- **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Logos (Universal Causal Runtime, Launching April 2027)](https://arche-research.org/#mandate) · [Enterprise & Grants](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org)
+- **Founder & Principal Architect:** Stella Tingjin Dong (Arche Research · Universal Axioms, Formal Verification & Machine-Verified Systems · ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
+- **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Enterprise Licensing, FIPS 206 Migration & Custom Audits](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org) · Grants: [`grants@arche-research.org`](mailto:grants@arche-research.org)
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`, zero hardware `div`)
 - **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
 - **License:** Dual-licensed under `Apache-2.0 OR MIT` ([`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-MIT`](LICENSE-MIT))
@@ -231,7 +231,7 @@ Every line printed by `lake env lean -DwarningAsError=true ArcheFN/AxiomAudit.le
 
 ## Enterprise Licensing, FIPS 206 Migration & Grants
 
-The reference Lean 4 formalization and portable `#![no_std]` Rust engine in this repository are dual-licensed under `Apache-2.0 OR MIT`. Hardware vendors, PKI/TLS operators, custody providers, and foundations seeking production deployment or `Logos` Early Access (April 2027) can engage **Arche & Logos Research** directly:
+The reference Lean 4 formalization and portable `#![no_std]` Rust engine in this repository are dual-licensed under `Apache-2.0 OR MIT`. Hardware vendors, PKI/TLS operators, custody providers, and foundations seeking production deployment can engage **Arche Research** directly:
 
 - **NIST FIPS 206 (`FN-DSA`) Production Migration & Embedded Hardening:** Custom integration into HSMs, hardware wallets, ARM Cortex-M4 / RISC-V / SGX-TDX / `wasm32`, higher-order side-channel masking, empirical `dudect`/TVLA compliance, and official FIPS 206 CAVP alignment.
 - **Custom Formal Verification & Compiler Translation Validation:** Zero-`sorry` Lean 4 verification for post-quantum signature/KEM implementations and `Rust MIR / LLVM IR / assembly` equivalence auditing.
