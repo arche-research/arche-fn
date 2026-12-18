@@ -2,7 +2,7 @@
 
 **Zero-Float Lean 4.36.0 Formal Verification & `#![no_std]` Constant-Time End-to-End Fixed-Point Engine for NIST FIPS 206 (`FN-DSA-512` & `FN-DSA-1024`)**
 
-- **Founder & Principal Architect:** Stella Tingjin Dong (Arche Research · Universal Axioms, Formal Verification & Machine-Verified Systems · ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
+- **Founder & Chief Scientist:** Stella Tingjin Dong (Arche Research · Universal Axioms, Formal Verification & Machine-Verified Systems · ORCID: [0009-0003-0636-4761](https://orcid.org/0009-0003-0636-4761))
 - **Website & Commercial Inquiries:** [arche-research.org](https://arche-research.org) · [Enterprise Licensing, FIPS 206 Migration & Custom Audits](https://arche-research.org/#engage) · [`enterprise@arche-research.org`](mailto:enterprise@arche-research.org) · Grants: [`grants@arche-research.org`](mailto:grants@arche-research.org)
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (`6,075` LOC, `76/76` foundationally audited theorems) & Rust `edition = "2021"` (`4,478` LOC, `#![no_std]`, `#![forbid(unsafe_code)]`, zero crate dependencies, zero `alloc`, zero hardware `div`)
 - **Double-Blind KAT Verification:** `54/54` end-to-end `FN-DSA-512` / `FN-DSA-1024` signatures on real Pornin-Prest NTRU keys independently cross-verified by a zero-shared-code Python 3 stdlib oracle (`scripts/verify_fndsa_e2e_oracle.py`, `821` Python LOC)
