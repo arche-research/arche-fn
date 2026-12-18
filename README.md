@@ -21,7 +21,7 @@
 
 ## Orthogonal Verification Topology & Crypto-Agility (`Arche` Series I)
 
-`ArcheFN` is **Pillar III** of [`Arche`](https://github.com/arche-research) Series I (`17,577` total Lean 4.36.0 LOC, `181/181` declarations audited strictly over `{propext, Classical.choice, Quot.sound}` — zero `sorry`, zero `Float`/`Real`, zero `native_decide`):
+`ArcheFN` is **`Series I · 03`** of [`Arche`](https://github.com/arche-research) (`17,577` total Lean 4.36.0 LOC, `181/181` declarations audited strictly over `{propext, Classical.choice, Quot.sound}` — zero `sorry`, zero `Float`/`Real`, zero `native_decide`):
 
 <p align="center">
   <a href="https://arche-research.org/#trilogy">
@@ -29,19 +29,19 @@
   </a>
 </p>
 
-| Pillar | Project | Orthogonal Domain | Mathematical Foundation & Cross-Pillar Bridge |
+| ID | Project | Orthogonal Domain | Mathematical Foundation & Cross-Artifact Bridge |
 | :--- | :--- | :--- | :--- |
-| **Pillar I** | [`ArcheFold`](https://github.com/arche-research/arche-fold) (`v1.1.0`) | Information-Theoretic Code-Based IOPP (`Folded-RS`) | KoalaBear F<sub>p<sup>12</sup></sub> arc-sampled Folded-RS MCA (`5,465` LOC, `37/37` thms; ↔ bridged to Pillar II via `Northstar`) |
-| **Pillar II** | [`ArcheLat`](https://github.com/arche-research/arche-lat) (`v1.0.0`) | Cyclotomic Lattice Folding & Verifiable FHE | Cyclotomic R<sub>q</sub> = ℤ<sub>q</sub>[X]/(X<sup>d</sup>+1), tight challenges (`4.13×`), Rényi-2 blinding (`k=28→5`, `5.86×` faster) & `Northstar` F<sub>p<sup>12</sup></sub> bridge (`6,037` LOC, `68/68` decls) |
-| **Pillar III** | **[`ArcheFN`](https://github.com/arche-research/arche-fn)** *(this repo, `v1.0.0`)* | **NIST FIPS 206 Zero-Float Signatures (`FN-DSA`)** | Zero-float `Q64.64` NTRU fixed-point signing (`2⁵⁵→2⁹⁶` sigs, `563/27.5 μs`, `6,075` LOC, `76/76` thms; ↔ shares pure-ℚ Rényi-2 calculus with Pillar II) |
+| **`I-01`** | [`ArcheFold`](https://github.com/arche-research/arche-fold) (`v1.1.0`) | Information-Theoretic Code-Based IOPP (`Folded-RS`) | KoalaBear F<sub>p<sup>12</sup></sub> arc-sampled Folded-RS MCA (`5,465` LOC, `37/37` thms; ↔ bridged to `I-02` via `Northstar`) |
+| **`I-02`** | [`ArcheLat`](https://github.com/arche-research/arche-lat) (`v1.0.0`) | Cyclotomic Lattice Folding & Verifiable FHE | Cyclotomic R<sub>q</sub> = ℤ<sub>q</sub>[X]/(X<sup>d</sup>+1), tight challenges (`4.13×`), Rényi-2 blinding (`k=28→5`, `5.86×` faster) & `Northstar` F<sub>p<sup>12</sup></sub> bridge (`6,037` LOC, `68/68` decls) |
+| **`I-03`** | **[`ArcheFN`](https://github.com/arche-research/arche-fn)** *(this repo, `v1.0.0`)* | **NIST FIPS 206 Zero-Float Signatures (`FN-DSA`)** | Zero-float `Q64.64` NTRU fixed-point signing (`2⁵⁵→2⁹⁶` sigs, `563/27.5 μs`, `6,075` LOC, `76/76` thms; ↔ shares pure-ℚ Rényi-2 calculus with `I-02`) |
 
-> **Architecture Note — Homologous Verification Kernel, Heterogeneous Crypto-Agility:** All three Series I pillars share one Lean 4.36.0 bare-kernel verification substrate while decoupling hardness assumptions. In the **Nominal Performance Regime** (`Lattice + Code-Based IOPP`), `ArcheFN` + `ArcheLat` + `ArcheFold` maximize bandwidth and latency efficiency. In a **Lattice-Fallback Regime** (`Lattice-Free: Code + Hash`), because **`ArcheFold` itself is information-theoretically sound—assuming neither lattices nor hashes in its core proof** (symmetric hashing enters only via Merkle/Fiat–Shamir SNARK compilation)—systems can decouple `ArcheLat` and `ArcheFN` while retaining the same Lean 4 trust base and pairing `ArcheFold` with hash-based signature primitives.
+> **Architecture Note — Homologous Verification Kernel, Heterogeneous Crypto-Agility:** All three Series I artifacts share one Lean 4.36.0 bare-kernel verification substrate while decoupling hardness assumptions. In the **Nominal Performance Regime** (`Lattice + Code-Based IOPP`), `ArcheFN` + `ArcheLat` + `ArcheFold` maximize bandwidth and latency efficiency. In a **Lattice-Fallback Regime** (`Lattice-Free: Code + Hash`), because **`ArcheFold` itself is information-theoretically sound—assuming neither lattices nor hashes in its core proof** (symmetric hashing enters only via Merkle/Fiat–Shamir SNARK compilation)—systems can decouple `ArcheLat` and `ArcheFN` while retaining the same Lean 4 trust base and pairing `ArcheFold` with hash-based signature primitives.
 
 ## Overview
 
 `ArcheFN v1.0.0` provides an end-to-end, 100% zero-float (`ℤ`, `ℕ`, and `ℚ` only — zero IEEE-754 floating-point types, zero irrational analysis imports, zero `sorry`, zero custom axioms, and zero `native_decide`) formalization of fixed-point arithmetic, negacyclic `splitfft`/`mergefft` error propagation, range-reduced fused `ffLDL` tree construction and reciprocal/square-root contraction, `BerExp`/`SamplerZ` discrete Gaussian sampling, zero-assumption Rényi divergence (`R_2` / `R_a`) security preservation, NTRU GPV ring congruences over `ℤ[X]/(X^n + 1)`, and canonical Golomb-Rice `s_2` non-malleability for NIST FIPS 206 (`FN-DSA-512` and `FN-DSA-1024`), paired with a bit-exact `#![no_std]` constant-time Rust signing and verification engine (`rust/arche-fn-core`).
 
-### Five Pillars of NIST FIPS 206 Fixed-Point Security & End-to-End Closure in `ArcheFN v1.0.0`
+### Five Core Guarantees of NIST FIPS 206 Fixed-Point Security & End-to-End Closure in `ArcheFN v1.0.0`
 
 1. **`CVE-2026-77382` (32-Bit Fractional Sampler Precision Cliff) & `BerExp` `s >= 64 -> 63` Shift-Saturation Catastrophe**
    `ArcheFN/Profile/FIPS206Cert.lean` formally refutes 32-bit fractional signing/sampling precision (`Q32.32`, `~2^(-33)` — the precision cliff exposed by `CVE-2026-77382` in `falcon-rust < 0.2.0`), proving `R_2 > 2^19` to `> 2^39` across `N1024 = 2^75` leaf samples (`q32_32_signing_renyi_catastrophe`, `q32_32_depth10_renyi_catastrophe`). Alongside this, `ArcheFN/Sampling/BerExpAndSamplerZ.lean` proves constructively (`berExp_saturate63_renyi_catastrophe`, `berExp_saturate63_concrete_witness`) that clamping dyadic shift counts `s >= 64` to `63` inflates tail state `s = 140` from `<= 2^(-140)` to `>= 2^(-65)`, exploding single-sample Rényi-2 divergence past `1024 > 1000 >> 2`; conversely, `berExp_strict_reject_bounded_error` proves that strict `s >= 64 -> 0` masking incurs at most `2^(-64)` additive tail truncation with zero `P > Q` inflation, implemented branchlessly in `ber_exp_strict_q64_64`.
