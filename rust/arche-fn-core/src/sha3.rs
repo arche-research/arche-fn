@@ -2,8 +2,10 @@
 // Dual-licensed under Apache-2.0 OR MIT.
 
 //! `#![no_std]` FIPS 202 `Keccak-p[1600, 24]`, incremental `SHAKE256` XOF (`rate = 136` bytes),
+//! dual-profile (`FalconRound3` / `DraftFips206`) public-key digest `hpk = SHAKE256(pk, 64)`,
 //! and NIST FIPS 206 (`FN-DSA-512` / `FN-DSA-1024`) `HashToPoint` mod `q = 12289`.
 
+use crate::zeroize_ct::{zeroize_slice_u64, zeroize_slice_u8};
 use crate::{N1024, N512};
 
 /// Byte rate of FIPS 202 `SHAKE256` (`1088 / 8 = 136` bytes).
@@ -11,6 +13,33 @@ pub const SHAKE256_RATE: usize = 136;
 
 /// Rejection threshold `5 * 12289 = 61445` (`< 65536`) for uniform `HashToPoint` mod `12289`.
 pub const HASH_TO_POINT_BOUND: u16 = 61_445;
+
+/// Byte length (`64` bytes = `512` bits) of Draft FIPS 206 buffered public-key hash `hpk`.
+pub const HPK_LEN: usize = 64;
+
+/// Byte length (`64` bytes = `512` bits) of Draft FIPS 206 two-stage message representative `mu`.
+pub const MU_LEN: usize = 64;
+
+/// Maximum FIPS 206 / FIPS 204 context string length (`255` bytes).
+pub const MAX_CONTEXT_LEN: usize = 255;
+
+/// Pure-mode FIPS 206 domain-separation byte (`0x00`, as opposed to pre-hash `0x01`).
+pub const DOMAIN_PURE_FNDSA: u8 = 0x00;
+
+/// Hash-and-sign message framing and retry-salt profile (`ArcheFN.SigningProfile`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SigningProfile {
+    /// Falcon Round-3 framing: `HashToPoint(nonce || msg)` with fixed `40`-byte `nonce` across
+    /// outer norm-rejection retries.
+    #[default]
+    FalconRound3,
+    /// NIST Draft FIPS 206 (`FN-DSA`) two-stage buffered framing:
+    /// `hpk = SHAKE256(pk, 64)`,
+    /// `mu  = SHAKE256(hpk || 0x00 || (ctx.len() as u8) || ctx || msg, 64)`,
+    /// `HashToPoint(nonce || mu)` with fresh per-attempt `40`-byte salt regeneration upon
+    /// norm rejection.
+    DraftFips206,
+}
 
 const KECCAK_RC: [u64; 24] = [
     0x0000_0000_0000_0001,
@@ -103,6 +132,15 @@ impl Default for Shake256 {
     }
 }
 
+impl Drop for Shake256 {
+    fn drop(&mut self) {
+        zeroize_slice_u64(&mut self.state);
+        zeroize_slice_u8(&mut self.buf);
+        self.pos = 0;
+        self.finalized = false;
+    }
+}
+
 impl Shake256 {
     /// Creates a fresh zero-initialized `SHAKE256` sponge.
     pub const fn new() -> Self {
@@ -129,9 +167,11 @@ impl Shake256 {
         }
     }
 
-    /// Absorbs arbitrary message bytes before finalization.
+    /// Absorbs arbitrary message bytes before finalization; no-op once finalized.
     pub fn absorb(&mut self, data: &[u8]) {
-        debug_assert!(!self.finalized);
+        if self.finalized {
+            return;
+        }
         let mut idx = 0;
         while idx < data.len() {
             let space = SHAKE256_RATE - self.pos;
@@ -207,12 +247,35 @@ impl Shake256 {
     }
 }
 
-fn hash_to_point_inner(nonce: &[u8; 40], msg: &[u8], out: &mut [u16]) {
+/// Computes the 64-byte Draft FIPS 206 public-key hash `hpk = SHAKE256(pk, 64)`.
+pub fn compute_hpk_shake256(pk: &[u8], out_hpk: &mut [u8; HPK_LEN]) {
     let mut xof = Shake256::new();
-    xof.absorb(nonce);
-    xof.absorb(msg);
-    xof.finalize();
+    xof.absorb(pk);
+    xof.squeeze(out_hpk);
+}
 
+/// Computes the 64-byte Draft FIPS 206 pure-mode message representative
+/// `mu = SHAKE256(hpk || 0x00 || (ctx.len() as u8) || ctx || msg, 64)`.
+/// Returns `false` if `ctx.len() > MAX_CONTEXT_LEN` (`255`).
+pub fn compute_mu_shake256(
+    hpk: &[u8; HPK_LEN],
+    ctx: &[u8],
+    msg: &[u8],
+    out_mu: &mut [u8; MU_LEN],
+) -> bool {
+    if ctx.len() > MAX_CONTEXT_LEN {
+        return false;
+    }
+    let mut xof = Shake256::new();
+    xof.absorb(hpk);
+    xof.absorb(&[DOMAIN_PURE_FNDSA, ctx.len() as u8]);
+    xof.absorb(ctx);
+    xof.absorb(msg);
+    xof.squeeze(out_mu);
+    true
+}
+
+fn squeeze_hash_to_point(xof: &mut Shake256, out: &mut [u16]) {
     let mut idx = 0;
     let mut pair = [0_u8; 2];
     while idx < out.len() {
@@ -225,12 +288,103 @@ fn hash_to_point_inner(nonce: &[u8; 40], msg: &[u8], out: &mut [u16]) {
     }
 }
 
-/// Falcon / NIST FIPS 206 `HashToPoint` for `FN-DSA-512` (`n = 512`, `q = 12289`).
-pub fn hash_to_point_512(nonce: &[u8; 40], msg: &[u8], out: &mut [u16; N512]) {
-    hash_to_point_inner(nonce, msg, out);
+/// Squeezes `HashToPoint(nonce || mu)` from a precomputed 64-byte Draft FIPS 206 `mu`.
+pub fn hash_to_point_from_mu(nonce: &[u8; 40], mu: &[u8; MU_LEN], out: &mut [u16]) {
+    let mut xof = Shake256::new();
+    xof.absorb(nonce);
+    xof.absorb(mu);
+    xof.finalize();
+    squeeze_hash_to_point(&mut xof, out);
 }
 
-/// Falcon / NIST FIPS 206 `HashToPoint` for `FN-DSA-1024` (`n = 1024`, `q = 12289`).
+fn hash_to_point_inner(
+    profile: SigningProfile,
+    nonce: &[u8; 40],
+    hpk: &[u8; HPK_LEN],
+    ctx: &[u8],
+    msg: &[u8],
+    out: &mut [u16],
+) -> bool {
+    if ctx.len() > MAX_CONTEXT_LEN {
+        return false;
+    }
+    if profile == SigningProfile::FalconRound3 && !ctx.is_empty() {
+        return false;
+    }
+    if profile == SigningProfile::DraftFips206 {
+        let mut mu = [0_u8; MU_LEN];
+        if !compute_mu_shake256(hpk, ctx, msg, &mut mu) {
+            zeroize_slice_u8(&mut mu);
+            return false;
+        }
+        hash_to_point_from_mu(nonce, &mu, out);
+        zeroize_slice_u8(&mut mu);
+    } else {
+        let mut xof = Shake256::new();
+        xof.absorb(nonce);
+        xof.absorb(msg);
+        xof.finalize();
+        squeeze_hash_to_point(&mut xof, out);
+    }
+    true
+}
+
+/// Falcon Round-3 `HashToPoint(nonce || msg)` for `FN-DSA-512` (`n = 512`, `q = 12289`).
+pub fn hash_to_point_512(nonce: &[u8; 40], msg: &[u8], out: &mut [u16; N512]) {
+    let zero_hpk = [0_u8; HPK_LEN];
+    let _ = hash_to_point_inner(SigningProfile::FalconRound3, nonce, &zero_hpk, &[], msg, out);
+}
+
+/// Falcon Round-3 `HashToPoint(nonce || msg)` for `FN-DSA-1024` (`n = 1024`, `q = 12289`).
 pub fn hash_to_point_1024(nonce: &[u8; 40], msg: &[u8], out: &mut [u16; N1024]) {
-    hash_to_point_inner(nonce, msg, out);
+    let zero_hpk = [0_u8; HPK_LEN];
+    let _ = hash_to_point_inner(SigningProfile::FalconRound3, nonce, &zero_hpk, &[], msg, out);
+}
+
+/// Dual-profile `HashToPoint` for `FN-DSA-512` with explicit FIPS 206 context string `ctx`.
+/// Returns `false` if `ctx.len() > 255`.
+pub fn hash_to_point_512_with_context(
+    profile: SigningProfile,
+    nonce: &[u8; 40],
+    hpk: &[u8; HPK_LEN],
+    ctx: &[u8],
+    msg: &[u8],
+    out: &mut [u16; N512],
+) -> bool {
+    hash_to_point_inner(profile, nonce, hpk, ctx, msg, out)
+}
+
+/// Dual-profile `HashToPoint` for `FN-DSA-1024` with explicit FIPS 206 context string `ctx`.
+/// Returns `false` if `ctx.len() > 255`.
+pub fn hash_to_point_1024_with_context(
+    profile: SigningProfile,
+    nonce: &[u8; 40],
+    hpk: &[u8; HPK_LEN],
+    ctx: &[u8],
+    msg: &[u8],
+    out: &mut [u16; N1024],
+) -> bool {
+    hash_to_point_inner(profile, nonce, hpk, ctx, msg, out)
+}
+
+/// Dual-profile `HashToPoint` for `FN-DSA-512` (`ctx = &[]` pure-mode default for `DraftFips206`).
+pub fn hash_to_point_512_with_profile(
+    profile: SigningProfile,
+    nonce: &[u8; 40],
+    hpk: &[u8; HPK_LEN],
+    msg: &[u8],
+    out: &mut [u16; N512],
+) {
+    let _ = hash_to_point_inner(profile, nonce, hpk, &[], msg, out);
+}
+
+/// Dual-profile `HashToPoint` for `FN-DSA-1024` (`ctx = &[]` pure-mode default for `DraftFips206`).
+pub fn hash_to_point_1024_with_profile(
+    profile: SigningProfile,
+    nonce: &[u8; 40],
+    hpk: &[u8; HPK_LEN],
+    msg: &[u8],
+    out: &mut [u16; N1024],
+) {
+    let _ = hash_to_point_inner(profile, nonce, hpk, &[], msg, out);
 }

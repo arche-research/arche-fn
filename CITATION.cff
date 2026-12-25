@@ -1,14 +1,17 @@
 cff-version: 1.2.0
-message: "If you use ArcheFN in academic research, cryptographic engineering, or standardization analyses, please cite it using the metadata below."
-title: "ArcheFN: Zero-Float Lean 4 Verification and End-to-End Constant-Time Fixed-Point Engine for NIST FIPS 206 (FN-DSA)"
+message: "If you use ArcheFN in academic research, cryptographic engineering, or standardization analyses, please cite it using the metadata below. Dual-licensed under Apache-2.0 OR MIT (see LICENSE-APACHE and LICENSE-MIT)."
+title: "ArcheFN: Machine-Verified Fixed-Point Specification and Constant-Time #![no_std] Signing Engine for Draft NIST FIPS 206 — Zero-Float Bimodal Renyi-256/512 Bounds, Pure-Q Weak-Triangle Composition, and 16-Arm Ville Timing Verification"
 type: software
-version: "1.0.0"
-date-released: "2026-12-17"
+version: "1.1.0"
+date-released: "2026-12-25"
+repository-code: "https://github.com/arche-research/arche-fn"
+url: "https://github.com/arche-research/arche-fn"
+doi: "10.5281/zenodo.25324737"
 license: Apache-2.0
 authors:
   - family-names: "Dong"
     given-names: "Stella Tingjin"
-    affiliation: "Independent Researcher"
+    affiliation: "Arche Research"
     orcid: "https://orcid.org/0009-0003-0636-4761"
 keywords:
   - "post-quantum cryptography"
@@ -22,12 +25,23 @@ keywords:
   - "constant-time"
   - "NTRU lattice signatures"
 abstract: >-
-  Clean-room zero-float Lean 4.36.0 formalization (6,075 LOC across 10 files, 76 foundationally
-  audited theorems) and companion #![no_std] constant-time Rust Q32.32/Q32.64/Q64.64 end-to-end
-  signing and verification engine (arche-fn-core v1.0.0, 4,478 LOC) for fixed-point NIST FIPS 206
-  (FN-DSA-512 and FN-DSA-1024), verified against an independent zero-shared-code Python 3 oracle
-  across 54 Known-Answer Tests on real Pornin-Prest NTRU keys and closing CVE-2026-77382 (32-bit
-  fractional sampler precision collapse), BerExp s >= 64 shift-saturation, outer signature
-  rejection-loop conditioning, Q32.64 order-of-operations overflow and analytic fused ffLDL >2^96
-  signature lifetime, zero-assumption finite-core plus tail-split Renyi divergence bounds, and
-  end-to-end NTRU GPV algebraic, range-reduced ffLDL, and Golomb-Rice non-malleability invariants.
+  Clean-room zero-float Lean 4.36.0 formalization (22,080 net LOC across 15 files excluding
+  top-line canary headers, 339/339 foundationally audited public theorems [342 public / 729 total
+  theorems] including 63 pure-Init zero-axiom [] certificates, 61 constructive 0-Classical.choice
+  proofs [124/339 = 36.58% constructive], and 215 classical Mathlib-backed theorems, with
+  opposite-monotonicity subbox corner extrema sigma_min_corner_cert and sigma_max_corner_cert wired
+  live into the 8-conjunct composed capstone fips206_l2_ffsampling_composed_renyi_256_512_cert and
+  two-sided Q64.64 stage2PublicKeyAndBasisCheck guards) and companion #![no_std]
+  #![forbid(unsafe_code)] constant-time Rust Q64.64/Q32.64/Q2.62/Q0.64 end-to-end signing and
+  verification engine (arche-fn-core, 11,893 net LOC: 6,661 src/ LOC across 10 modules including
+  zeroize_ct secret scrubbing, full-tree status-mask ffLDL compact traversal with a single outer
+  ct_declassify_ffldl_status boundary, constant-time NTRU determinant validation
+  validate_ntru_basis_ct, and checked wire verifiers, plus 5,232 tests/ LOC across 51/51
+  integration tests including 32/32 seam-exhaustion probes), paired with a 16-arm 8-scale Q80.48
+  anytime-valid rational Ville e-process timing harness (9/9 targets plus 2/2 positive controls),
+  an automated 168-symbol --emit=asm TCHES artifact gate (scripts/verify_tches_artifact_gate.py,
+  8/8 branch-free CT kernels), a 256-box pure-rational continuous interval verifier
+  (scripts/verify_bimodal_continuous_interval.py), and an independent zero-shared-code Python 3
+  oracle (scripts/verify_fndsa_e2e_oracle.py, 1,936 net Python LOC across 4 scripts) verifying
+  51/51 SSOT golden vectors, 114/114 dual-profile + context Known-Answer Tests on real Pornin-Prest
+  NTRU keys, Decoupled2047 default verifier interoperability, and 48/48 tamper rejections.

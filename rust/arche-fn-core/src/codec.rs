@@ -6,6 +6,9 @@
 //! matching `ArcheFN.encodeS2Coeff`, `ArcheFN.decodeS2Coeff`, and
 //! `ArcheFN.s2_coeff_neg_zero_rejected`.
 
+use core::hint::black_box;
+
+use crate::zeroize_ct::{zeroize_slice_i16, zeroize_slice_u16, zeroize_slice_u8};
 use crate::{N1024, N512};
 
 /// Fixed 40-byte message salt / nonce size in `FN-DSA`.
@@ -47,7 +50,7 @@ pub enum CodecError {
     BufferOverflow,
 }
 
-fn encode_pk_generic<const N: usize, const PK_LEN: usize>(
+fn encode_pk_inner<const N: usize, const PK_LEN: usize>(
     header: u8,
     h: &[u16; N],
     out: &mut [u8; PK_LEN],
@@ -74,7 +77,19 @@ fn encode_pk_generic<const N: usize, const PK_LEN: usize>(
     Ok(())
 }
 
-fn decode_pk_generic<const N: usize>(
+fn encode_pk_generic<const N: usize, const PK_LEN: usize>(
+    header: u8,
+    h: &[u16; N],
+    out: &mut [u8; PK_LEN],
+) -> Result<(), CodecError> {
+    let res = encode_pk_inner(header, h, out);
+    if res.is_err() {
+        zeroize_slice_u8(out);
+    }
+    res
+}
+
+fn decode_pk_inner<const N: usize>(
     expected_header: u8,
     expected_len: usize,
     bytes: &[u8],
@@ -117,6 +132,19 @@ fn decode_pk_generic<const N: usize>(
     Ok(())
 }
 
+fn decode_pk_generic<const N: usize>(
+    expected_header: u8,
+    expected_len: usize,
+    bytes: &[u8],
+    out_h: &mut [u16; N],
+) -> Result<(), CodecError> {
+    let res = decode_pk_inner(expected_header, expected_len, bytes, out_h);
+    if res.is_err() {
+        zeroize_slice_u16(out_h);
+    }
+    res
+}
+
 /// Encodes an `FN-DSA-512` public key `h` (`512` coefficients in `[0, 12289)`) into `897` bytes.
 pub fn encode_public_key_512(h: &[u16; N512], out: &mut [u8; PK_LEN_512]) -> Result<(), CodecError> {
     encode_pk_generic::<N512, PK_LEN_512>(PK_HEADER_512, h, out)
@@ -140,29 +168,14 @@ pub fn decode_public_key_1024(bytes: &[u8], out_h: &mut [u16; N1024]) -> Result<
     decode_pk_generic::<N1024>(PK_HEADER_1024, PK_LEN_1024, bytes, out_h)
 }
 
-struct BitWriter<'a> {
-    buf: &'a mut [u8],
-    bit_pos: usize,
-}
-
-impl<'a> BitWriter<'a> {
-    fn new(buf: &'a mut [u8]) -> Self {
-        buf.fill(0);
-        Self { buf, bit_pos: 0 }
-    }
-
-    #[inline]
-    fn push_bit(&mut self, bit: u8) -> Result<(), CodecError> {
-        let max_bits = self.buf.len() * 8;
-        if self.bit_pos >= max_bits {
-            return Err(CodecError::BufferOverflow);
-        }
-        let byte_idx = self.bit_pos >> 3;
-        let shift = 7 - (self.bit_pos & 7);
-        self.buf[byte_idx] |= (bit & 1) << shift;
-        self.bit_pos += 1;
-        Ok(())
-    }
+#[inline]
+fn write_bit_masked(buf: &mut [u8], max_bits: usize, last_valid: usize, pos: usize, bit: u8) {
+    let in_bounds = (pos.wrapping_sub(max_bits) >> (usize::BITS - 1)) as usize;
+    let in_bounds_mask = 0_usize.wrapping_sub(in_bounds);
+    let safe_pos = (pos & in_bounds_mask) | (last_valid & !in_bounds_mask);
+    let byte_idx = safe_pos >> 3;
+    let shift = 7 - (safe_pos & 7);
+    buf[byte_idx] |= ((bit & 1) & (in_bounds as u8)) << shift;
 }
 
 struct BitReader<'a> {
@@ -206,7 +219,30 @@ impl<'a> BitReader<'a> {
     }
 }
 
-fn encode_sig_generic<const N: usize, const SIG_LEN: usize>(
+/// Branch-free constant-time Golomb-Rice bit-length and range pre-check for candidate `s2`:
+/// returns `true` iff every `|s2[i]| <= 2047` and total compressed payload bit-length fits
+/// within `(max_sig_bytes - 1 - NONCE_LEN) * 8` bits, preventing variable-time unary encoding
+/// from running on rejected signing attempts.
+#[inline(never)]
+pub fn encoded_sig_fits_ct(s2: &[i16], max_sig_bytes: usize) -> bool {
+    if max_sig_bytes <= 1 + NONCE_LEN {
+        return false;
+    }
+    let max_payload_bits = (max_sig_bytes - 1 - NONCE_LEN).saturating_mul(8) as u64;
+    let mut total_bits: u64 = 0;
+    let mut bad_range: u64 = 0;
+    for &v in s2 {
+        let vi = v as i32;
+        let sign_mask = vi >> 31;
+        let mag = ((vi ^ sign_mask).wrapping_sub(sign_mask)) as u64;
+        bad_range |= 2047_u64.wrapping_sub(mag) >> 63;
+        total_bits = total_bits.wrapping_add(9 + (mag >> 7));
+    }
+    let bad_len = ((max_payload_bits as u128).wrapping_sub(total_bits as u128) >> 127) as u64;
+    black_box(bad_range | bad_len) == 0
+}
+
+fn encode_sig_inner<const N: usize, const SIG_LEN: usize>(
     header: u8,
     nonce: &[u8; NONCE_LEN],
     s2: &[i16; N],
@@ -214,32 +250,74 @@ fn encode_sig_generic<const N: usize, const SIG_LEN: usize>(
 ) -> Result<(), CodecError> {
     out[0] = header;
     out[1..1 + NONCE_LEN].copy_from_slice(nonce);
-    let mut writer = BitWriter::new(&mut out[1 + NONCE_LEN..]);
+    let payload = &mut out[1 + NONCE_LEN..];
+    payload.fill(0);
+    let max_bits = payload.len() * 8;
+    if max_bits == 0 {
+        return Err(CodecError::BufferOverflow);
+    }
+    let last_valid = max_bits - 1;
+    let mut bit_pos: usize = 0;
+    let mut first_err: u8 = 0;
 
     for &v in s2 {
-        if !(-2047..=2047).contains(&v) {
-            return Err(CodecError::OutOfRangeCoeff);
-        }
-        let sign_bit = if v < 0 { 1_u8 } else { 0_u8 };
-        let mag = v.unsigned_abs();
+        let vi = v as i32;
+        let sign_mask = vi >> 31;
+        let sign_bit = (sign_mask & 1) as u8;
+        let mag_u64 = ((vi ^ sign_mask).wrapping_sub(sign_mask)) as u64;
+        let range_bad_u64 = 2047_u64.wrapping_sub(mag_u64) >> 63;
+        let over_mask = 0_u64.wrapping_sub(range_bad_u64);
+        let mag = ((mag_u64 & !over_mask) | (2047_u64 & over_mask)) as u16;
         let low7 = (mag & 0x7F) as u8;
-        let high = mag >> 7;
+        let high = (mag >> 7) as usize;
 
-        writer.push_bit(sign_bit)?;
-        let mut b = 7_usize;
-        while b > 0 {
-            b -= 1;
-            writer.push_bit((low7 >> b) & 1)?;
+        write_bit_masked(payload, max_bits, last_valid, bit_pos, sign_bit);
+        let mut k = 0_usize;
+        while k < 7 {
+            let bit = (low7 >> (6 - k)) & 1;
+            write_bit_masked(payload, max_bits, last_valid, bit_pos + 1 + k, bit);
+            k += 1;
         }
-        for _ in 0..high {
-            writer.push_bit(0)?;
+
+        // Fixed-window masked Golomb-Rice unary packing (`0..16` constant trip count).
+        let unary_start = bit_pos + 8;
+        let unary_len = high + 1;
+        let next_pos = unary_start.saturating_add(unary_len);
+        for step in 0..16_usize {
+            let is_eq = (((step ^ high).wrapping_sub(1)) >> (usize::BITS - 1)) as u8;
+            write_bit_masked(payload, max_bits, last_valid, unary_start + step, is_eq);
         }
-        writer.push_bit(1)?;
+
+        let this_bad_range = range_bad_u64 as u8;
+        let this_overflow = (max_bits.wrapping_sub(next_pos) >> (usize::BITS - 1)) as u8;
+        let cand_err = this_bad_range | ((this_overflow & (this_bad_range ^ 1)) << 1);
+        let empty_bit = (((first_err as u16).wrapping_sub(1)) >> 15) as u8;
+        let empty_mask = 0_u8.wrapping_sub(empty_bit);
+        first_err |= cand_err & empty_mask;
+        bit_pos = next_pos;
     }
-    Ok(())
+
+    match black_box(first_err) {
+        0 => Ok(()),
+        1 => Err(CodecError::OutOfRangeCoeff),
+        _ => Err(CodecError::BufferOverflow),
+    }
 }
 
-fn decode_sig_generic<const N: usize>(
+pub(crate) fn encode_sig_generic<const N: usize, const SIG_LEN: usize>(
+    header: u8,
+    nonce: &[u8; NONCE_LEN],
+    s2: &[i16; N],
+    out: &mut [u8; SIG_LEN],
+) -> Result<(), CodecError> {
+    let res = encode_sig_inner(header, nonce, s2, out);
+    if res.is_err() {
+        zeroize_slice_u8(out);
+    }
+    res
+}
+
+fn decode_sig_inner<const N: usize>(
     expected_header: u8,
     expected_len: usize,
     sig: &[u8],
@@ -286,7 +364,23 @@ fn decode_sig_generic<const N: usize>(
     Ok(())
 }
 
+fn decode_sig_generic<const N: usize>(
+    expected_header: u8,
+    expected_len: usize,
+    sig: &[u8],
+    out_nonce: &mut [u8; NONCE_LEN],
+    out_s2: &mut [i16; N],
+) -> Result<(), CodecError> {
+    let res = decode_sig_inner(expected_header, expected_len, sig, out_nonce, out_s2);
+    if res.is_err() {
+        zeroize_slice_u8(out_nonce);
+        zeroize_slice_i16(out_s2);
+    }
+    res
+}
+
 /// Encodes an `FN-DSA-512` signature (`0x39` + `40 B` nonce + `625 B` Golomb-Rice `s2`) into `666` bytes.
+#[inline(never)]
 pub fn encode_signature_512(
     nonce: &[u8; NONCE_LEN],
     s2: &[i16; N512],
@@ -305,6 +399,7 @@ pub fn decode_signature_512(
 }
 
 /// Encodes an `FN-DSA-1024` signature (`0x3A` + `40 B` nonce + `1239 B` Golomb-Rice `s2`) into `1280` bytes.
+#[inline(never)]
 pub fn encode_signature_1024(
     nonce: &[u8; NONCE_LEN],
     s2: &[i16; N1024],

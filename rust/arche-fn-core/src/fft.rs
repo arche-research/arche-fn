@@ -4,11 +4,15 @@
 //! Negacyclic `splitfft` and `mergefft` in 128-bit `Q64.64` for `FN-DSA-512` (`n = 512, k = 9`)
 //! and `FN-DSA-1024` (`n = 1024, k = 10`), matching `ArcheFN/FFT/SplitFFTBounds.lean` bit-for-bit.
 //!
-//! All `1,023` complex roots of unity in `TWIDDLES_1024` are synthesized at compile time from
-//! `(0, 1) = exp(i * pi / 2)` via 10 pure-integer 120-bit (`Q7.120`) half-angle square-root steps
-//! with zero floating-point types or operations anywhere.
+//! Includes Option A compact twiddle tables (Level-1 `×(±i)` zero-multiply fast path + Levels 2..=10
+//! unsigned `u64` `Q0.64` magnitudes + packed 1-bit real-sign bitmap, `~8.1 KiB` for `FN-DSA-512`),
+//! precomputed natural-order indices eliminating runtime `bitrev` loops, and kernel-certified
+//! `HALF_ANGLES_Q120` half-angle primitive roots.
 
-use crate::dyadic::{cmul_round_q64_64, CFixQ64, I256, Q64_64};
+use crate::dyadic::{
+    cmul_compact_q0_64, cmul_neg_i_q64_64, cmul_pos_i_q64_64, cmul_round_q64_64, CFixQ64, I256,
+    Q64_64,
+};
 use crate::{DEPTH1024, DEPTH512, N1024, N512};
 
 const ONE_Q120: u128 = 1_u128 << 120;
@@ -42,7 +46,8 @@ const fn shl119_u256(u: u128) -> (u128, u128) {
 }
 
 /// Compile-time table of half-angle primitive roots `g[m] = exp(i * pi / 2^m)` in signed `Q7.120`
-/// for `m = 0..=11` (`g[0] = (-1, 0)`, `g[1] = (0, 1)`, ..., `g[11] = exp(i * pi / 2048)`).
+/// for `m = 0..=11` (`g[0] = (-1, 0)`, `g[1] = (0, 1)`, ..., `g[11] = exp(i * pi / 2048)`),
+/// certified in `ArcheFN.halfAnglesQ120_unit_cert` and `ArcheFN.halfAnglesQ120_recurrence_cert`.
 const fn build_half_angles_q120() -> [(i128, i128); 12] {
     let mut table = [(0_i128, 0_i128); 12];
     table[0] = (-(ONE_Q120 as i128), 0);
@@ -62,7 +67,8 @@ const fn build_half_angles_q120() -> [(i128, i128); 12] {
     table
 }
 
-const HALF_ANGLES_Q120: [(i128, i128); 12] = build_half_angles_q120();
+/// Kernel-certified `Q7.120` half-angle root table `exp(i * pi / 2^m)` (`m = 0..=11`).
+pub const HALF_ANGLES_Q120: [(i128, i128); 12] = build_half_angles_q120();
 
 #[inline]
 const fn mul_q120(a: i128, b: i128) -> i128 {
@@ -133,6 +139,95 @@ const fn build_twiddles_1024() -> [CFixQ64; 1023] {
 /// indices `0..511` form the exact depth-9 tower for `FN-DSA-512`).
 pub static TWIDDLES_1024: [CFixQ64; 1023] = build_twiddles_1024();
 
+/// Option A compact unsigned `u64` `Q0.64` `(re_mag, im_mag)` pair (`16 B`) for Levels `2..=10`
+/// (`level 1` is handled by `cmul_pos_i_q64_64` / `cmul_neg_i_q64_64` with 0 multiplications;
+/// every root in levels `2..=10` satisfies `0 < |re|, |im| < 1`, so both magnitudes fit strictly
+/// inside `u64` `Q0.64` with 0-ULP precision!).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct CompactTwiddleMag {
+    pub re_mag: u64,
+    pub im_mag: u64,
+}
+
+const fn build_compact_bitrev_twiddles() -> ([CompactTwiddleMag; 1023], [u64; 16]) {
+    let full = build_twiddles_1024();
+    let mut mags = [CompactTwiddleMag {
+        re_mag: 0,
+        im_mag: 0,
+    }; 1023];
+    let mut re_neg_bits = [0_u64; 16];
+    // idx 0 is level 1 (+i = (0, 2^64)), handled by Level-1 x(+-i) fast path.
+    let mut idx: usize = 1;
+    while idx < 1023 {
+        let re = full[idx].re.0;
+        let im = full[idx].im.0;
+        let (re_mag, is_neg) = if re < 0 {
+            ((-re) as u64, true)
+        } else {
+            (re as u64, false)
+        };
+        let im_mag = im as u64; // im > 0 for all odd angles in (0, pi)
+        mags[idx] = CompactTwiddleMag { re_mag, im_mag };
+        if is_neg {
+            re_neg_bits[idx >> 6] |= 1_u64 << (idx & 63);
+        }
+        idx += 1;
+    }
+    (mags, re_neg_bits)
+}
+
+const fn build_compact_natural_twiddles() -> ([CompactTwiddleMag; 1023], [u64; 16]) {
+    let full = build_twiddles_1024();
+    let mut mags = [CompactTwiddleMag {
+        re_mag: 0,
+        im_mag: 0,
+    }; 1023];
+    let mut re_neg_bits = [0_u64; 16];
+    let mut level: usize = 2;
+    while level <= 10 {
+        let half = 1_usize << (level - 1);
+        let base = half - 1;
+        let mut j: usize = 0;
+        while j < half {
+            let src_idx = base + bitrev(j, level - 1);
+            let dst_idx = base + j;
+            let re = full[src_idx].re.0;
+            let im = full[src_idx].im.0;
+            let (re_mag, is_neg) = if re < 0 {
+                ((-re) as u64, true)
+            } else {
+                (re as u64, false)
+            };
+            mags[dst_idx] = CompactTwiddleMag {
+                re_mag,
+                im_mag: im as u64,
+            };
+            if is_neg {
+                re_neg_bits[dst_idx >> 6] |= 1_u64 << (dst_idx & 63);
+            }
+            j += 1;
+        }
+        level += 1;
+    }
+    (mags, re_neg_bits)
+}
+
+const COMPACT_BITREV_BUILD: ([CompactTwiddleMag; 1023], [u64; 16]) =
+    build_compact_bitrev_twiddles();
+const COMPACT_NATURAL_BUILD: ([CompactTwiddleMag; 1023], [u64; 16]) =
+    build_compact_natural_twiddles();
+
+/// Option A bit-reversed compact `Q0.64` twiddle magnitudes (`511 * 16 B = 8,176 B` for `FN-DSA-512`).
+pub static COMPACT_TWIDDLE_MAGS_1024: [CompactTwiddleMag; 1023] = COMPACT_BITREV_BUILD.0;
+/// Packed 1-bit real-sign bitmap (`64 B` for `FN-DSA-512`, `128 B` for `FN-DSA-1024`; `im > 0` always).
+pub static COMPACT_TWIDDLE_RE_NEG_1024: [u64; 16] = COMPACT_BITREV_BUILD.1;
+
+/// Precomputed natural-order Option A compact `Q0.64` twiddle magnitudes (`0` runtime `bitrev`!).
+pub static COMPACT_NATURAL_MAGS_1024: [CompactTwiddleMag; 1023] = COMPACT_NATURAL_BUILD.0;
+/// Packed 1-bit real-sign bitmap for natural-order twiddles.
+pub static COMPACT_NATURAL_RE_NEG_1024: [u64; 16] = COMPACT_NATURAL_BUILD.1;
+
 /// Fixed-point `splitfft` butterfly matching `ArcheFN.splitStepFix` bit-for-bit:
 /// `(halveFloor(x0 + x1), halveFloor(cmulRound(conj(zeta), x0 - x1)))`.
 #[inline]
@@ -160,18 +255,109 @@ pub const fn merge_step_q64_64(
     (y0.add(t), y0.sub(t))
 }
 
+/// Level-1 zero-multiply `splitfft` butterfly (`zeta = +i`, `conj(zeta) = -i`).
+#[inline]
+pub const fn split_step_level1_q64_64(x0: CFixQ64, x1: CFixQ64) -> (CFixQ64, CFixQ64) {
+    let y0 = x0.add(x1).halve_floor();
+    let diff = x0.sub(x1);
+    let y1 = cmul_neg_i_q64_64(diff).halve_floor();
+    (y0, y1)
+}
+
+/// Level-1 zero-multiply `mergefft` butterfly (`zeta = +i`).
+#[inline]
+pub const fn merge_step_level1_q64_64(y0: CFixQ64, y1: CFixQ64) -> (CFixQ64, CFixQ64) {
+    let t = cmul_pos_i_q64_64(y1);
+    (y0.add(t), y0.sub(t))
+}
+
+/// Option A compact `splitfft` butterfly for `level >= 2` (`conj(zeta)` has `im_neg = true`).
+#[inline]
+pub const fn split_step_compact_q0_64(
+    mag: CompactTwiddleMag,
+    re_neg: bool,
+    x0: CFixQ64,
+    x1: CFixQ64,
+) -> (CFixQ64, CFixQ64) {
+    let y0 = x0.add(x1).halve_floor();
+    let diff = x0.sub(x1);
+    let prod = cmul_compact_q0_64(diff, mag.re_mag, mag.im_mag, re_neg, true);
+    (y0, prod.halve_floor())
+}
+
+/// Option A compact `mergefft` butterfly for `level >= 2` (`zeta` has `im_neg = false`).
+#[inline]
+pub const fn merge_step_compact_q0_64(
+    mag: CompactTwiddleMag,
+    re_neg: bool,
+    y0: CFixQ64,
+    y1: CFixQ64,
+) -> (CFixQ64, CFixQ64) {
+    let t = cmul_compact_q0_64(y1, mag.re_mag, mag.im_mag, re_neg, false);
+    (y0.add(t), y0.sub(t))
+}
+
+#[inline]
+pub fn natural_compact_twiddle(level: usize, j: usize) -> (CompactTwiddleMag, bool) {
+    if level < 2 || level > DEPTH1024 {
+        return (
+            CompactTwiddleMag {
+                re_mag: 0,
+                im_mag: 0,
+            },
+            false,
+        );
+    }
+    let half = 1_usize << (level - 1);
+    if j >= half {
+        return (
+            CompactTwiddleMag {
+                re_mag: 0,
+                im_mag: 0,
+            },
+            false,
+        );
+    }
+    let idx = (half - 1) + j;
+    let mag = COMPACT_NATURAL_MAGS_1024[idx];
+    let re_neg = ((COMPACT_NATURAL_RE_NEG_1024[idx >> 6] >> (idx & 63)) & 1) != 0;
+    (mag, re_neg)
+}
+
+#[inline]
+pub fn bitrev_compact_twiddle(idx: usize) -> (CompactTwiddleMag, bool) {
+    if idx >= COMPACT_TWIDDLE_MAGS_1024.len() {
+        return (
+            CompactTwiddleMag {
+                re_mag: 0,
+                im_mag: 0,
+            },
+            false,
+        );
+    }
+    let mag = COMPACT_TWIDDLE_MAGS_1024[idx];
+    let re_neg = ((COMPACT_TWIDDLE_RE_NEG_1024[idx >> 6] >> (idx & 63)) & 1) != 0;
+    (mag, re_neg)
+}
+
 /// Recursive in-place depth-`depth` (`depth <= 10`, `buf.len() == 1 << depth`) fixed-point
-/// `splitfft` matching `ArcheFN.splitFFTTreeFix` bit-for-bit.
+/// `splitfft` matching `ArcheFN.splitFFTTreeFix` bit-for-bit via Option A compact twiddles.
+/// Returns cleanly without panicking if `depth > DEPTH1024` or `buf.len() != (1 << depth)`.
 pub fn split_fft_q64_64(buf: &mut [CFixQ64], depth: usize) {
-    assert!(depth <= DEPTH1024, "depth exceeds DEPTH1024");
-    assert_eq!(buf.len(), 1_usize << depth, "buffer length mismatch");
-    if depth == 0 {
+    if depth == 0 || depth > DEPTH1024 || buf.len() != (1_usize << depth) {
+        return;
+    }
+    if depth == 1 {
+        let (y0, y1) = split_step_level1_q64_64(buf[0], buf[1]);
+        buf[0] = y0;
+        buf[1] = y1;
         return;
     }
     let half = 1_usize << (depth - 1);
     let tw_base = half - 1;
     for j in 0..half {
-        let (y0, y1) = split_step_q64_64(TWIDDLES_1024[tw_base + j], buf[j], buf[j + half]);
+        let (mag, re_neg) = bitrev_compact_twiddle(tw_base + j);
+        let (y0, y1) = split_step_compact_q0_64(mag, re_neg, buf[j], buf[j + half]);
         buf[j] = y0;
         buf[j + half] = y1;
     }
@@ -181,11 +367,16 @@ pub fn split_fft_q64_64(buf: &mut [CFixQ64], depth: usize) {
 }
 
 /// Recursive in-place depth-`depth` (`depth <= 10`, `buf.len() == 1 << depth`) fixed-point
-/// `mergefft` matching `ArcheFN.mergeFFTTreeFix` bit-for-bit.
+/// `mergefft` matching `ArcheFN.mergeFFTTreeFix` bit-for-bit via Option A compact twiddles.
+/// Returns cleanly without panicking if `depth > DEPTH1024` or `buf.len() != (1 << depth)`.
 pub fn merge_fft_q64_64(buf: &mut [CFixQ64], depth: usize) {
-    assert!(depth <= DEPTH1024, "depth exceeds DEPTH1024");
-    assert_eq!(buf.len(), 1_usize << depth, "buffer length mismatch");
-    if depth == 0 {
+    if depth == 0 || depth > DEPTH1024 || buf.len() != (1_usize << depth) {
+        return;
+    }
+    if depth == 1 {
+        let (x0, x1) = merge_step_level1_q64_64(buf[0], buf[1]);
+        buf[0] = x0;
+        buf[1] = x1;
         return;
     }
     let half = 1_usize << (depth - 1);
@@ -195,7 +386,8 @@ pub fn merge_fft_q64_64(buf: &mut [CFixQ64], depth: usize) {
 
     let tw_base = half - 1;
     for j in 0..half {
-        let (x0, x1) = merge_step_q64_64(TWIDDLES_1024[tw_base + j], buf[j], buf[j + half]);
+        let (mag, re_neg) = bitrev_compact_twiddle(tw_base + j);
+        let (x0, x1) = merge_step_compact_q0_64(mag, re_neg, buf[j], buf[j + half]);
         buf[j] = x0;
         buf[j + half] = x1;
     }
