@@ -2,11 +2,11 @@ cff-version: 1.2.0
 message: "If you use ArcheFN in academic research, cryptographic engineering, or standardization analyses, please cite it using the metadata below. Dual-licensed under Apache-2.0 OR MIT (see LICENSE-APACHE and LICENSE-MIT)."
 title: "ArcheFN: Machine-Verified Fixed-Point Specification and Constant-Time #![no_std] Signing Engine for Draft NIST FIPS 206 — Zero-Float Bimodal Renyi-256/512 Bounds, Pure-Q Weak-Triangle Composition, and 16-Arm Ville Timing Verification"
 type: software
-version: "1.1.0"
-date-released: "2026-12-25"
+version: "1.2.0"
+date-released: "2026-12-26"
 repository-code: "https://github.com/arche-research/arche-fn"
 url: "https://github.com/arche-research/arche-fn"
-doi: "10.5281/zenodo.25324737"
+doi: "10.5281/zenodo.25324736"
 license: Apache-2.0
 authors:
   - family-names: "Dong"
@@ -25,23 +25,32 @@ keywords:
   - "constant-time"
   - "NTRU lattice signatures"
 abstract: >-
-  Clean-room zero-float Lean 4.36.0 formalization (22,080 net LOC across 15 files excluding
-  top-line canary headers, 339/339 foundationally audited public theorems [342 public / 729 total
-  theorems] including 63 pure-Init zero-axiom [] certificates, 61 constructive 0-Classical.choice
-  proofs [124/339 = 36.58% constructive], and 215 classical Mathlib-backed theorems, with
-  opposite-monotonicity subbox corner extrema sigma_min_corner_cert and sigma_max_corner_cert wired
-  live into the 8-conjunct composed capstone fips206_l2_ffsampling_composed_renyi_256_512_cert and
-  two-sided Q64.64 stage2PublicKeyAndBasisCheck guards) and companion #![no_std]
-  #![forbid(unsafe_code)] constant-time Rust Q64.64/Q32.64/Q2.62/Q0.64 end-to-end signing and
-  verification engine (arche-fn-core, 11,893 net LOC: 6,661 src/ LOC across 10 modules including
-  zeroize_ct secret scrubbing, full-tree status-mask ffLDL compact traversal with a single outer
-  ct_declassify_ffldl_status boundary, constant-time NTRU determinant validation
-  validate_ntru_basis_ct, and checked wire verifiers, plus 5,232 tests/ LOC across 51/51
-  integration tests including 32/32 seam-exhaustion probes), paired with a 16-arm 8-scale Q80.48
-  anytime-valid rational Ville e-process timing harness (9/9 targets plus 2/2 positive controls),
-  an automated 168-symbol --emit=asm TCHES artifact gate (scripts/verify_tches_artifact_gate.py,
-  8/8 branch-free CT kernels), a 256-box pure-rational continuous interval verifier
-  (scripts/verify_bimodal_continuous_interval.py), and an independent zero-shared-code Python 3
-  oracle (scripts/verify_fndsa_e2e_oracle.py, 1,936 net Python LOC across 4 scripts) verifying
-  51/51 SSOT golden vectors, 114/114 dual-profile + context Known-Answer Tests on real Pornin-Prest
-  NTRU keys, Decoupled2047 default verifier interoperability, and 48/48 tamper rejections.
+  Clean-room zero-float Lean 4.36.0 formalization (22,505 net LOC across 15 files, 344/344
+  foundationally audited public theorems [344 public / 731 total theorems] including 63 pure-Init
+  zero-axiom [] certificates, 61 constructive 0-Classical.choice proofs [124/344 = 36.05%
+  constructive], and 220 classical Mathlib-backed theorems, with opposite-monotonicity subbox
+  corner extrema sigma_min_corner_cert and sigma_max_corner_cert, signature-level 2n-leaf
+  Cauchy-Schwarz rejection lock renyi_high_order_cauchy_schwarz_rejection_lock_sig, direct
+  order-512 center-drift certificate fips206_fn512_order512_center_drift_140_cert, unconditional
+  uniform-in-M bimodal tail bound, support-respecting weak-triangle E2E composition, and two-sided
+  2n-leaf Q64.64 stage2PublicKeyAndBasisCheck guards wired live into
+  runSigningPipeline5StageCertified) and
+  companion #![no_std] #![forbid(unsafe_code)] constant-time Rust Q64.64/Q32.64/Q2.62/Q0.64
+  end-to-end signing and verification engine (arche-fn-core, 12,525 net LOC: 6,731 src/ LOC
+  across 10 modules including 11/11 fenced zeroize_ct secret scrubbers, full-tree status-mask
+  ffLDL compact traversal with a single outer ct_declassify_ffldl_status boundary, pre-compaction
+  CompactLeafQ0_64::try_from_leaf_param band parity with u64::MAX out-of-range sentinel,
+  constant-time NTRU determinant validation validate_ntru_basis_ct, and checked wire verifiers,
+  plus 5,794 tests/ LOC across 52/52 integration tests: 11 in parity_and_bench.rs [981 LOC],
+  8 in e2e_fndsa_kat.rs [2,972 LOC], and 33/33 seam-exhaustion probes in seam_exhaustion.rs
+  [1,841 LOC]), paired with a 100k/50k randomized
+  A/B-interleaved 16-arm 8-scale Q80.48 anytime-valid rational Ville e-process + Welch |t| timing
+  harness (10/10 targets including FN-DSA-1024 Mode S1 plus 2/2 positive controls), an automated
+  target-aware 3-ISA --emit=asm TCHES artifact gate (scripts/verify_tches_artifact_gate.py: 161
+  host ARM64, 162 bare-metal Cortex-M4, and 162 bare-metal RV32IMAC symbols, 7/7 branch-free CT
+  microkernels + 1 alias tail-thunk, 11/11 fenced zeroizers), a 256-box pure-rational continuous
+  interval verifier (scripts/verify_bimodal_continuous_interval.py), and an independent
+  zero-shared-code Python 3 oracle (scripts/verify_fndsa_e2e_oracle.py, 3,402 net Python LOC
+  across 4 scripts) verifying 51/51 SSOT golden vectors, 114/114 dual-profile + context
+  Known-Answer Tests on real Pornin-Prest NTRU keys, Decoupled2047 default verifier
+  interoperability, and 48/48 tamper rejections.

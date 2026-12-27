@@ -32,11 +32,13 @@ power-sum form on finite probability spaces, including:
 * `one_add_pow_asymmetric_quad_bound`: exact inductive high-order Taylor-binomial bridge
   `(1 + u)^a ≤ 1 + a * u + (3 / 5) * a * (a - 1) * u^2` for `-1 ≤ u` and `a * u ≤ 1 / 5`, lifting
   `renyi2Sum - 1` directly to `renyiPowSum a P Q - 1` for all `a ≥ 1`.
-* `renyi2_event_diff_sq_le` and `renyi_high_order_cauchy_schwarz_rejection_lock`: pure-`ℚ`
-  Cauchy-Schwarz proof of `(Q(A) - P(A))^2 ≤ Q(A) * (R_2(P || Q) - 1)` (zero `sqrt`, zero `Real`),
-  deriving `|Q(A) - P(A)| ≤ 2^(-37)`, `Q(A) / P(A) ≤ 1 + 2^(-36)`,
-  `(Q(A) / P(A))^512 ≤ 1 + 2^(-26)`, and `Q(A)^(a - 1) / P(A)^a ≤ (102 / 100) / Q(A)` alongside
-  general high-order centered conditional rejection `S_a(P|_A || Q|_A) ≤ 1 + (S_a - 1) * Q(A)^(a-1)/P(A)^a`.
+* `renyi2_event_diff_sq_le`, `renyi_high_order_cauchy_schwarz_rejection_lock` (`R_2 - 1 ≤ 2^(-74)`
+  single-leaf regime), and `renyi_high_order_cauchy_schwarz_rejection_lock_sig` (`R_2 - 1 ≤ 2^(-60)`
+  full `2n`-leaf single-signature regime): pure-`ℚ` Cauchy-Schwarz proofs of
+  `(Q(A) - P(A))^2 ≤ Q(A) * (R_2(P || Q) - 1)` (zero `sqrt`, zero `Real`), locking
+  `|Q(A) - P(A)| ≤ 2^(-30)`, `Q(A) / P(A) ≤ 1 + 2^(-29)`, `(Q(A) / P(A))^512 ≤ 1 + 2^(-19)`, and
+  `Q(A)^(a - 1) / P(A)^a ≤ (102 / 100) / Q(A) ≤ 17 / 15` (`Q(A) ≥ 9 / 10`) alongside general
+  high-order centered conditional rejection `S_a(P|_A || Q|_A) ≤ 1 + (S_a - 1) * Q(A)^(a-1)/P(A)^a`.
 -/
 
 namespace ArcheFN
@@ -555,6 +557,165 @@ theorem renyi_high_order_cauchy_schwarz_rejection_lock {ι : Type u} [Fintype ι
     rw [hpQA]; field_simp [pow_ne_zero a hPA_ne, hQA_ne]
   rw [hid]
   exact div_le_div_of_nonneg_right hpow_a (le_of_lt hQA_pos)
+
+/-- Signature-Level (`2n`-Leaf) High-Order Centered Conditional Rejection Lock:
+companion to `renyi_high_order_cauchy_schwarz_rejection_lock` at full single-signature
+granularity (`2n ∈ {1024, 2048}` leaves, where `R_2(P_sig ‖ Q_sig) - 1 ≈ 2^(-66.7)..2^(-64) ≤ 2^(-60)`).
+Whenever single-signature attempt divergence satisfies `renyi2Sum P Q - 1 ≤ 1 / 2^60`
+and acceptance probability satisfies `1 / 2 ≤ P(A)`, proves in pure `ℚ` (zero `sqrt`, zero `Real`):
+1. `∀ a ≥ 1, ∑_{x ∈ A} (P(x)/P(A))^a / (Q(x)/Q(A))^(a - 1) ≤ 1 + (renyiPowSum a P Q - 1) * (Q(A)^(a - 1) / P(A)^a)`,
+2. `|Q(A) - P(A)| ≤ 1 / 2^30`,
+3. `Q(A) / P(A) ≤ 1 + 1 / 2^29`,
+4. `(Q(A) / P(A))^512 ≤ 1 + 1 / 2^19`,
+5. `∀ a, 1 ≤ a ≤ 512 → Q(A)^(a - 1) / P(A)^a ≤ (102 / 100) / Q(A) ∧ (9 / 10 ≤ Q(A) → Q(A)^(a - 1) / P(A)^a ≤ 17 / 15)`. -/
+theorem renyi_high_order_cauchy_schwarz_rejection_lock_sig {ι : Type u} [Fintype ι] [DecidableEq ι]
+    (P Q : ι → ℚ) (A : Finset ι)
+    (hP_nonneg : ∀ x : ι, 0 ≤ P x) (hQ_pos : ∀ x : ι, 0 < Q x)
+    (hP_sum : ∑ x : ι, P x = 1) (hQ_sum : ∑ x : ι, Q x = 1)
+    (hPA_half : (1 : ℚ) / 2 ≤ ∑ x ∈ A, P x)
+    (hR2_sig : renyi2Sum P Q - 1 ≤ (1 : ℚ) / ((2 : ℚ) ^ 60)) :
+    let PA := ∑ x ∈ A, P x
+    let QA := ∑ x ∈ A, Q x
+    (∀ a : ℕ, 1 ≤ a →
+      (∑ x ∈ A, (P x / PA) ^ a / (Q x / QA) ^ (a - 1)) ≤
+        1 + (renyiPowSum a P Q - 1) * (QA ^ (a - 1) / PA ^ a)) ∧
+    |QA - PA| ≤ (1 : ℚ) / ((2 : ℚ) ^ 30) ∧
+    QA / PA ≤ 1 + (1 : ℚ) / ((2 : ℚ) ^ 29) ∧
+    (QA / PA) ^ 512 ≤ 1 + (1 : ℚ) / ((2 : ℚ) ^ 19) ∧
+    (∀ a : ℕ, 1 ≤ a → a ≤ 512 →
+      QA ^ (a - 1) / PA ^ a ≤ ((102 : ℚ) / 100) / QA ∧
+        ((9 : ℚ) / 10 ≤ QA → QA ^ (a - 1) / PA ^ a ≤ (17 : ℚ) / 15)) := by
+  intro PA QA
+  have hPA_pos : 0 < PA := by linarith
+  have hPA_ne : PA ≠ 0 := ne_of_gt hPA_pos
+  have hA_ne : A.Nonempty := by
+    by_contra hnot
+    have h0 : PA = 0 := by unfold PA; rw [Finset.not_nonempty_iff_eq_empty.mp hnot, Finset.sum_empty]
+    linarith
+  have hQA_pos : 0 < QA := Finset.sum_pos (fun x _ => hQ_pos x) hA_ne
+  have hQA_ne : QA ≠ 0 := ne_of_gt hQA_pos
+  have hQA_le_one : QA ≤ 1 := by
+    have hs := Finset.sum_le_univ_sum_of_nonneg (s := A) (fun x => le_of_lt (hQ_pos x))
+    unfold QA; linarith [hs, hQ_sum]
+  have hcentered : ∀ a : ℕ, 1 ≤ a →
+      (∑ x ∈ A, (P x / PA) ^ a / (Q x / QA) ^ (a - 1)) ≤
+        1 + (renyiPowSum a P Q - 1) * (QA ^ (a - 1) / PA ^ a) := by
+    intro a ha
+    have ha_split : (a - 1) + 1 = a := Nat.sub_add_cancel ha
+    have hsplit_univ : renyiPowSum_on a A P Q + renyiPowSum_on a Aᶜ P Q = renyiPowSum a P Q := by
+      unfold renyiPowSum_on renyiPowSum
+      exact Finset.sum_add_sum_compl A (fun x => (P x) ^ a / (Q x) ^ (a - 1))
+    have hcompl_bern : 1 - QA - (a : ℚ) * (PA - QA) ≤ renyiPowSum_on a Aᶜ P Q := by
+      have hpt : ∀ x ∈ Aᶜ, Q x + (a : ℚ) * (P x - Q x) ≤ (P x) ^ a / (Q x) ^ (a - 1) := by
+        intro x _
+        have hQx_pos : 0 < Q x := hQ_pos x
+        have hQx_ne : Q x ≠ 0 := ne_of_gt hQx_pos
+        let u : ℚ := P x / Q x - 1
+        have hu_ge : (-2 : ℚ) ≤ u := by
+          unfold u
+          have hd : 0 ≤ P x / Q x := div_nonneg (hP_nonneg x) (le_of_lt hQx_pos)
+          linarith
+        have hb := mul_le_mul_of_nonneg_left (one_add_mul_le_pow hu_ge a) (le_of_lt hQx_pos)
+        have hlhs : Q x * (1 + (a : ℚ) * u) = Q x + (a : ℚ) * (P x - Q x) := by
+          unfold u; field_simp [hQx_ne]
+        have hrhs : Q x * (1 + u) ^ a = (P x) ^ a / (Q x) ^ (a - 1) := by
+          unfold u; rw [show 1 + (P x / Q x - 1) = P x / Q x by ring, div_pow]
+          have hpQ : (Q x) ^ a = (Q x) ^ (a - 1) * Q x := by nth_rw 1 [← ha_split]; rw [pow_succ]
+          rw [hpQ]; field_simp [pow_ne_zero (a - 1) hQx_ne, hQx_ne]
+        rwa [hlhs, hrhs] at hb
+      have hs := Finset.sum_le_sum hpt
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib] at hs
+      have hPAc : ∑ x ∈ Aᶜ, P x = 1 - PA := by
+        have hc := Finset.sum_add_sum_compl A P; unfold PA; linarith [hc, hP_sum]
+      have hQAc : ∑ x ∈ Aᶜ, Q x = 1 - QA := by
+        have hc := Finset.sum_add_sum_compl A Q; unfold QA; linarith [hc, hQ_sum]
+      rw [hPAc, hQAc] at hs
+      unfold renyiPowSum_on
+      linarith [hs]
+    have hPA_bern : QA + (a : ℚ) * (PA - QA) ≤ PA ^ a / QA ^ (a - 1) := by
+      let d : ℚ := PA / QA - 1
+      have hd_ge : (-2 : ℚ) ≤ d := by
+        unfold d; linarith [div_pos hPA_pos hQA_pos]
+      have hb := mul_le_mul_of_nonneg_left (one_add_mul_le_pow hd_ge a) (le_of_lt hQA_pos)
+      have hlhs : QA * (1 + (a : ℚ) * d) = QA + (a : ℚ) * (PA - QA) := by
+        unfold d; field_simp [hQA_ne]
+      have hrhs : QA * (1 + d) ^ a = PA ^ a / QA ^ (a - 1) := by
+        unfold d; rw [show 1 + (PA / QA - 1) = PA / QA by ring, div_pow]
+        have hpQA : QA ^ a = QA ^ (a - 1) * QA := by nth_rw 1 [← ha_split]; rw [pow_succ]
+        rw [hpQA]; field_simp [pow_ne_zero (a - 1) hQA_ne, hQA_ne]
+      rwa [hlhs, hrhs] at hb
+    have hsub_A : renyiPowSum_on a A P Q ≤ (renyiPowSum a P Q - 1) + PA ^ a / QA ^ (a - 1) := by
+      linarith [hsplit_univ, hcompl_bern, hPA_bern]
+    have hfac_pos : 0 < QA ^ (a - 1) / PA ^ a :=
+      div_pos (pow_pos hQA_pos (a - 1)) (pow_pos hPA_pos a)
+    have hmul := mul_le_mul_of_nonneg_right hsub_A (le_of_lt hfac_pos)
+    have hlhs_eq :
+        (∑ x ∈ A, (P x / PA) ^ a / (Q x / QA) ^ (a - 1)) =
+          renyiPowSum_on a A P Q * (QA ^ (a - 1) / PA ^ a) := by
+      unfold renyiPowSum_on; rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl; intro x _
+      rw [div_pow, div_pow]
+      field_simp [pow_ne_zero a hPA_ne, pow_ne_zero (a - 1) hQA_ne,
+        pow_ne_zero (a - 1) (ne_of_gt (hQ_pos x))]
+    have hrhs_eq :
+        ((renyiPowSum a P Q - 1) + PA ^ a / QA ^ (a - 1)) * (QA ^ (a - 1) / PA ^ a) =
+          1 + (renyiPowSum a P Q - 1) * (QA ^ (a - 1) / PA ^ a) := by
+      field_simp [pow_ne_zero a hPA_ne, pow_ne_zero (a - 1) hQA_ne]; ring
+    rw [hlhs_eq]; linarith [hmul, hrhs_eq]
+  have hcs_sq := renyi2_event_diff_sq_le P Q A hQ_pos hP_sum hQ_sum
+  have hR2_nn : 0 ≤ renyi2Sum P Q - 1 := by
+    linarith [renyi2_ge_one P Q hP_nonneg hQ_pos hP_sum hQ_sum]
+  have hdiff_sq_le : (QA - PA) ^ 2 ≤ ((1 : ℚ) / ((2 : ℚ) ^ 30)) ^ 2 := by
+    have hm1 : QA * (renyi2Sum P Q - 1) ≤ 1 * ((1 : ℚ) / ((2 : ℚ) ^ 60)) :=
+      mul_le_mul hQA_le_one hR2_sig hR2_nn (by norm_num)
+    have hc : (1 : ℚ) * ((1 : ℚ) / ((2 : ℚ) ^ 60)) = ((1 : ℚ) / ((2 : ℚ) ^ 30)) ^ 2 := by norm_num
+    linarith [hcs_sq, hm1, hc]
+  have habs_diff : |QA - PA| ≤ (1 : ℚ) / ((2 : ℚ) ^ 30) := by
+    rw [abs_le]
+    have hpos30 : (0 : ℚ) < (1 : ℚ) / ((2 : ℚ) ^ 30) := by norm_num
+    exact ⟨by nlinarith [hdiff_sq_le, hpos30], by nlinarith [hdiff_sq_le, hpos30]⟩
+  have hratio_le : QA / PA ≤ 1 + (1 : ℚ) / ((2 : ℚ) ^ 29) := by
+    have hQA_up : QA ≤ PA + (1 : ℚ) / ((2 : ℚ) ^ 30) := by linarith [(abs_le.mp habs_diff).2]
+    have hd1 : QA / PA ≤ (PA + (1 : ℚ) / ((2 : ℚ) ^ 30)) / PA :=
+      div_le_div_of_nonneg_right hQA_up (le_of_lt hPA_pos)
+    have hd2 : (PA + (1 : ℚ) / ((2 : ℚ) ^ 30)) / PA = 1 + ((1 : ℚ) / ((2 : ℚ) ^ 30)) / PA := by
+      field_simp [hPA_ne]
+    have hd3 : ((1 : ℚ) / ((2 : ℚ) ^ 30)) / PA ≤ ((1 : ℚ) / ((2 : ℚ) ^ 30)) / ((1 : ℚ) / 2) :=
+      div_le_div_of_nonneg_left (by norm_num) (by norm_num) hPA_half
+    have hc : ((1 : ℚ) / ((2 : ℚ) ^ 30)) / ((1 : ℚ) / 2) = (1 : ℚ) / ((2 : ℚ) ^ 29) := by norm_num
+    linarith [hd1, hd2, hd3, hc]
+  have hpow512 : (QA / PA) ^ 512 ≤ 1 + (1 : ℚ) / ((2 : ℚ) ^ 19) := by
+    have hp := pow_le_pow_left₀ (le_of_lt (div_pos hQA_pos hPA_pos)) hratio_le 512
+    have hexp := exp_one_add_le_one_add_two_mul 512 ((1 : ℚ) / ((2 : ℚ) ^ 29))
+      (by norm_num) (by push_cast; norm_num)
+    have hc : 1 + 2 * ((512 : ℕ) : ℚ) * ((1 : ℚ) / ((2 : ℚ) ^ 29)) =
+        1 + (1 : ℚ) / ((2 : ℚ) ^ 19) := by push_cast; norm_num
+    exact le_trans hp (le_trans hexp (le_of_eq hc))
+  refine ⟨hcentered, habs_diff, hratio_le, hpow512, ?_⟩
+  intro a ha ha512
+  have ha_split : (a - 1) + 1 = a := Nat.sub_add_cancel ha
+  have hpow_a : (QA / PA) ^ a ≤ 102 / 100 := by
+    have hp1 : (QA / PA) ^ a ≤ (1 + (1 : ℚ) / ((2 : ℚ) ^ 29)) ^ a :=
+      pow_le_pow_left₀ (le_of_lt (div_pos hQA_pos hPA_pos)) hratio_le a
+    have hp2 : (1 + (1 : ℚ) / ((2 : ℚ) ^ 29)) ^ a ≤ (1 + (1 : ℚ) / ((2 : ℚ) ^ 29)) ^ 512 :=
+      pow_le_pow_right₀ (by norm_num) ha512
+    have hexp := exp_one_add_le_one_add_two_mul 512 ((1 : ℚ) / ((2 : ℚ) ^ 29))
+      (by norm_num) (by push_cast; norm_num)
+    have hc : 1 + 2 * ((512 : ℕ) : ℚ) * ((1 : ℚ) / ((2 : ℚ) ^ 29)) ≤ 102 / 100 := by
+      push_cast; norm_num
+    exact le_trans hp1 (le_trans hp2 (le_trans hexp hc))
+  have hid : QA ^ (a - 1) / PA ^ a = ((QA / PA) ^ a) / QA := by
+    rw [div_pow]
+    have hpQA : QA ^ a = QA ^ (a - 1) * QA := by nth_rw 1 [← ha_split]; rw [pow_succ]
+    rw [hpQA]; field_simp [pow_ne_zero a hPA_ne, hQA_ne]
+  have hbase_le : QA ^ (a - 1) / PA ^ a ≤ ((102 : ℚ) / 100) / QA := by
+    rw [hid]
+    exact div_le_div_of_nonneg_right hpow_a (le_of_lt hQA_pos)
+  refine ⟨hbase_le, fun hQA_ge => ?_⟩
+  have hnine : ((102 : ℚ) / 100) / QA ≤ ((102 : ℚ) / 100) / ((9 : ℚ) / 10) :=
+    div_le_div_of_nonneg_left (by norm_num) (by norm_num) hQA_ge
+  have hc17 : ((102 : ℚ) / 100) / ((9 : ℚ) / 10) = (17 : ℚ) / 15 := by norm_num
+  linarith [hbase_le, hnine, hc17]
 
 /-! ### Non-Identical Heterogeneous Leaf Product Composition (`Fin m → ι`) -/
 

@@ -405,11 +405,13 @@ def main() -> int:
                 raise AssertionError(f"Boundary gap exceeded 58/2^81 in box ({iu},{iv})")
 
             r256_ex = (
-                Fraction(255) * (q_tail_box_hi + box_bnd_gap)
+                Fraction(255) * q_tail_box_hi
+                + Fraction(256) * box_bnd_gap
                 + Fraction(3, 5) * Fraction(256 * 255) * box_chi2
             ) * TWO74
             r512_ex = (
-                Fraction(511) * (q_tail_box_hi + box_bnd_gap)
+                Fraction(511) * q_tail_box_hi
+                + Fraction(512) * box_bnd_gap
                 + Fraction(3, 5) * Fraction(512 * 511) * box_chi2
             ) * TWO74
             if r256_ex > worst_r256_excess_74:

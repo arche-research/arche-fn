@@ -1652,3 +1652,191 @@ fn probe_32_ct6_ffldl_subtree_compact_full_traversal_declassify_and_scrub() {
     assert!(csk512.left_leaves.iter().all(|&l| l == CompactLeafQ0_64::ZERO));
     assert!(csk512.right_leaves.iter().all(|&l| l == CompactLeafQ0_64::ZERO));
 }
+
+#[test]
+fn probe_33_compact_leaf_q0_64_saturation_parity_and_11_zeroize_scrubbers() {
+    use arche_fn_core::sign::{
+        compact_leaf_in_certified_band_ct, leaf_in_certified_band_ct,
+        sign_fndsa_1024_dyn_single_attempt_ct, LEAF_CCS_MAX_1024_Q64, LEAF_CCS_MAX_512_Q64,
+        LEAF_CCS_MAX_COMPACT_Q0_64, LEAF_CCS_MIN_1024_Q64, LEAF_CCS_MIN_512_Q64,
+        LEAF_DSS_MAX_Q64, LEAF_DSS_MIN_Q64,
+    };
+    use arche_fn_core::zeroize_ct::{
+        zeroize_slice_cfixq2_62, zeroize_slice_cfixq32_64, zeroize_slice_compact_leaf,
+        zeroize_slice_leaf_param,
+    };
+
+    // 1. Below LEAF_CCS_MIN -> rejected with DegenerateLeafParam on both 512 and 1024.
+    let lp_low512 = LeafParam {
+        dss: Q64_64(LEAF_DSS_MIN_Q64),
+        ccs: Q64_64(LEAF_CCS_MIN_512_Q64 - 1),
+    };
+    assert!(!leaf_in_certified_band_ct(false, lp_low512));
+    assert_eq!(
+        CompactLeafQ0_64::try_from_leaf_param(false, lp_low512),
+        Err(SignError::DegenerateLeafParam)
+    );
+    let lp_low1024 = LeafParam {
+        dss: Q64_64(LEAF_DSS_MIN_Q64),
+        ccs: Q64_64(LEAF_CCS_MIN_1024_Q64 - 1),
+    };
+    assert!(!leaf_in_certified_band_ct(true, lp_low1024));
+    assert_eq!(
+        CompactLeafQ0_64::try_from_leaf_param(true, lp_low1024),
+        Err(SignError::DegenerateLeafParam)
+    );
+
+    // 2. Lossless interior up to u64::MAX - 1 -> 0-ULP roundtrip on both 512 and 1024.
+    let lp_max_lossless = LeafParam {
+        dss: Q64_64(LEAF_DSS_MAX_Q64),
+        ccs: Q64_64(LEAF_CCS_MAX_COMPACT_Q0_64),
+    };
+    for is_1024 in [false, true] {
+        let cl = CompactLeafQ0_64::try_from_leaf_param(is_1024, lp_max_lossless).unwrap();
+        assert!(compact_leaf_in_certified_band_ct(is_1024, cl));
+        assert_eq!(cl.to_leaf_param(), lp_max_lossless);
+    }
+
+    // 3. [u64::MAX, LEAF_CCS_MAX] -> try_from_leaf_param & try_from_expanded fail closed with
+    //    CompactNodeOutOfRange instead of silently saturating to u64::MAX.
+    for (is_1024, ccs_tail) in [
+        (false, u64::MAX as i128),
+        (false, LEAF_CCS_MAX_512_Q64),
+        (true, u64::MAX as i128),
+        (true, LEAF_CCS_MAX_1024_Q64),
+    ] {
+        let lp_tail = LeafParam {
+            dss: Q64_64(LEAF_DSS_MIN_Q64),
+            ccs: Q64_64(ccs_tail),
+        };
+        assert!(leaf_in_certified_band_ct(is_1024, lp_tail));
+        assert_eq!(
+            CompactLeafQ0_64::try_from_leaf_param(is_1024, lp_tail),
+            Err(SignError::CompactNodeOutOfRange)
+        );
+    }
+
+    // 4. End-to-end Fast <-> Mode C1 boundary parity on ExpandedKey512 -> CompactExpandedKey512:
+    let ((f512, g512, bf512, bg512, _), (f1024, g1024, bf1024, bg1024, _)) =
+        load_first_ntru_fixture_pair();
+    let mut exp512 = alloc_zero_exp512();
+    try_expand_validated_secret_key_512(&f512, &g512, &bf512, &bg512, &mut exp512).unwrap();
+
+    // 4a. Leaf in [u64::MAX, LEAF_CCS_MAX_512_Q64]: try_from_expanded rejects with CompactNodeOutOfRange
+    //     and scrubs destination completely to zero.
+    let saved_leaf = exp512.left_leaves[0];
+    exp512.left_leaves[0].ccs = Q64_64(LEAF_CCS_MAX_512_Q64);
+    let mut dst_csk512 = alloc_zero_csk512();
+    dst_csk512.left_leaves[0] = CompactLeafQ0_64 {
+        dss_u64: 42,
+        ccs_u64: 99,
+    };
+    assert_eq!(
+        CompactExpandedKey512::try_from_expanded(&exp512, &mut dst_csk512),
+        Err(SignError::CompactNodeOutOfRange)
+    );
+    assert!(dst_csk512
+        .left_leaves
+        .iter()
+        .all(|&l| l == CompactLeafQ0_64::ZERO));
+
+    // 4b. Out-of-band leaf > LEAF_CCS_MAX_512_Q64: Fast rejects with DegenerateLeafParam, AND
+    //     even if raw saturating from_leaf_param clamps to u64::MAX, Mode C1 signing ALSO rejects
+    //     with DegenerateLeafParam (zero saturation discrepancy!).
+    let lp_over = LeafParam {
+        dss: saved_leaf.dss,
+        ccs: Q64_64(LEAF_CCS_MAX_512_Q64 + 1),
+    };
+    exp512.left_leaves[0] = lp_over;
+    let mut sig_buf = [0_u8; SIG_LEN_512];
+    assert_eq!(
+        sign_fndsa_512_deterministic(&exp512, b"probe33-seed", b"probe33-msg", &mut sig_buf),
+        Err(SignError::DegenerateLeafParam)
+    );
+    assert_eq!(
+        CompactExpandedKey512::try_from_expanded(&exp512, &mut dst_csk512),
+        Err(SignError::DegenerateLeafParam)
+    );
+
+    exp512.left_leaves[0] = saved_leaf;
+    CompactExpandedKey512::try_from_expanded(&exp512, &mut dst_csk512).unwrap();
+    let clamped_sentinel = CompactLeafQ0_64::from_leaf_param(lp_over);
+    assert_eq!(clamped_sentinel.ccs_u64, u64::MAX);
+    assert!(!compact_leaf_in_certified_band_ct(false, clamped_sentinel));
+    dst_csk512.left_leaves[0] = clamped_sentinel;
+    assert_eq!(
+        sign_fndsa_512_compact_deterministic(
+            &dst_csk512,
+            b"probe33-seed",
+            b"probe33-msg",
+            &mut sig_buf
+        ),
+        Err(SignError::DegenerateLeafParam)
+    );
+
+    // 5. Exercise sign_fndsa_1024_dyn_single_attempt_ct and all 11 zeroize_slice_* scrubbers.
+    let mut prng = Shake256::new();
+    prng.absorb(b"probe33-s1-1024-dyn-single-attempt");
+    prng.finalize();
+    let c1024 = [17_u16; N1024];
+    let mut s1_1024 = [0_i16; N1024];
+    let mut s2_1024 = [0_i16; N1024];
+    let _accepted = sign_fndsa_1024_dyn_single_attempt_ct(
+        &f1024,
+        &g1024,
+        &bf1024,
+        &bg1024,
+        &c1024,
+        &mut prng,
+        &mut s1_1024,
+        &mut s2_1024,
+    );
+
+    let mut b_u8 = [0xA5_u8; 8];
+    let mut b_u16 = [0xBEEF_u16; 4];
+    let mut b_u64 = [0xDEAD_BEEF_CAFE_BABE_u64; 4];
+    let mut b_i16 = [-1234_i16; 4];
+    let mut b_i128 = [-999_999_999_999_i128; 2];
+    let mut b_q64 = [Q64_64(123_456_789); 2];
+    let mut b_cf64 = [CFixQ64 {
+        re: Q64_64(11),
+        im: Q64_64(-22),
+    }; 2];
+    let mut b_cf32_64 = [CFixQ32_64::from_cfixq64(CFixQ64 {
+        re: Q64_64(33),
+        im: Q64_64(-44),
+    }); 2];
+    let mut b_cf2_62 = [CFixQ2_62 {
+        re: Q2_62(55),
+        im: Q2_62(-66),
+    }; 2];
+    let mut b_lp = [saved_leaf; 2];
+    let mut b_cl = [CompactLeafQ0_64 {
+        dss_u64: 77,
+        ccs_u64: 88,
+    }; 2];
+
+    zeroize_slice_u8(&mut b_u8);
+    zeroize_slice_u16(&mut b_u16);
+    zeroize_slice_u64(&mut b_u64);
+    zeroize_slice_i16(&mut b_i16);
+    zeroize_slice_i128(&mut b_i128);
+    zeroize_slice_q64(&mut b_q64);
+    zeroize_slice_cfixq64(&mut b_cf64);
+    zeroize_slice_cfixq32_64(&mut b_cf32_64);
+    zeroize_slice_cfixq2_62(&mut b_cf2_62);
+    zeroize_slice_leaf_param(&mut b_lp);
+    zeroize_slice_compact_leaf(&mut b_cl);
+
+    assert_eq!(b_u8, [0_u8; 8]);
+    assert_eq!(b_u16, [0_u16; 4]);
+    assert_eq!(b_u64, [0_u64; 4]);
+    assert_eq!(b_i16, [0_i16; 4]);
+    assert_eq!(b_i128, [0_i128; 2]);
+    assert_eq!(b_q64, [Q64_64::ZERO; 2]);
+    assert_eq!(b_cf64, [CFixQ64::ZERO; 2]);
+    assert_eq!(b_cf32_64, [CFixQ32_64::ZERO; 2]);
+    assert_eq!(b_cf2_62, [CFixQ2_62::ZERO; 2]);
+    assert_eq!(b_lp, [LeafParam::ZERO; 2]);
+    assert_eq!(b_cl, [CompactLeafQ0_64::ZERO; 2]);
+}

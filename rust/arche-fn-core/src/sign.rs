@@ -83,6 +83,10 @@ pub const LEAF_CCS_MIN_1024_Q64: i128 = 13_155_201_902_541_780_736;
 /// matching `ArcheFN.leafCcsMax1024Q64`.
 pub const LEAF_CCS_MAX_1024_Q64: i128 = 18_742_404_964_454_969_344;
 
+/// Lossless non-saturated `Q0.64` (`u64`) upper bound (`u64::MAX - 1`), reserving `u64::MAX`
+/// strictly as an out-of-range saturation sentinel so Mode C1 never accepts clamped leaves.
+pub const LEAF_CCS_MAX_COMPACT_Q0_64: i128 = (u64::MAX - 1) as i128;
+
 /// Internal `l10` tree length `9 * 256 = 2,304` for `FN-DSA-512`.
 pub const TREE_L10_LEN_512: usize = DEPTH512 * (N512 / 2);
 /// Internal `l10` tree length `10 * 512 = 5,120` for `FN-DSA-1024`.
@@ -135,6 +139,21 @@ impl CompactLeafQ0_64 {
             dss_u64: clamp_q0_64_u64_ct(lp.dss.0),
             ccs_u64: clamp_q0_64_u64_ct(lp.ccs.0),
         }
+    }
+
+    /// Validated lossless `Q64.64 -> Q0.64` leaf compaction: enforces the two-sided certified
+    /// `[1.2778, 1.8205]` `Q64.64` band BEFORE compacting (`Err(SignError::DegenerateLeafParam)`
+    /// on out-of-band leaves, matching Fast Mode) and rejects the `[u64::MAX, LEAF_CCS_MAX]`
+    /// `Q0.64` representation tail with `Err(SignError::CompactNodeOutOfRange)` (`0`-ULP roundtrip).
+    #[inline]
+    pub const fn try_from_leaf_param(is_1024: bool, lp: LeafParam) -> Result<Self, SignError> {
+        if !leaf_in_certified_band_ct(is_1024, lp) {
+            return Err(SignError::DegenerateLeafParam);
+        }
+        if lp.dss.0 > LEAF_CCS_MAX_COMPACT_Q0_64 || lp.ccs.0 > LEAF_CCS_MAX_COMPACT_Q0_64 {
+            return Err(SignError::CompactNodeOutOfRange);
+        }
+        Ok(Self::from_leaf_param(lp))
     }
 
     #[inline]
@@ -305,6 +324,11 @@ fn try_pack_compact_expanded_generic<const N: usize, const L10_LEN: usize>(
     }
     validate_leaves_q64_ct(src_left_leaves)?;
     validate_leaves_q64_ct(src_right_leaves)?;
+    let is_1024 = N >= N1024;
+    for i in 0..N {
+        CompactLeafQ0_64::try_from_leaf_param(is_1024, src_left_leaves[i])?;
+        CompactLeafQ0_64::try_from_leaf_param(is_1024, src_right_leaves[i])?;
+    }
     for i in 0..N {
         dst_fft_f[i] = CFixQ32_64::from_cfixq64(src_fft_f[i]);
         dst_fft_g[i] = CFixQ32_64::from_cfixq64(src_fft_g[i]);
@@ -519,6 +543,7 @@ impl From<CodecError> for SignError {
 /// verifies `N in {512, 1024}`, `(f * G - g * F)[0] == 12289`, and `(f * G - g * F)[k] == 0`
 /// for all `1 <= k < N` via fixed-bound integer negacyclic convolution and a single
 /// declassified accumulator barrier, returning `Err(SignError::InvalidKeyBasis)` on mismatch.
+#[inline(never)]
 pub fn validate_ntru_basis_ct<const N: usize>(
     f: &[i8; N],
     g: &[i8; N],
@@ -861,7 +886,8 @@ pub const fn compact_leaf_in_certified_band_ct(is_1024: bool, leaf: CompactLeafQ
     };
     let d_ok =
         i128_in_pos_band_mask_ct(leaf.dss_u64 as i128, LEAF_DSS_MIN_Q64, LEAF_DSS_MAX_Q64);
-    let c_ok = i128_in_pos_band_mask_ct(leaf.ccs_u64 as i128, ccs_min, u64::MAX as i128);
+    let c_ok =
+        i128_in_pos_band_mask_ct(leaf.ccs_u64 as i128, ccs_min, LEAF_CCS_MAX_COMPACT_Q0_64);
     (d_ok & c_ok) == -1
 }
 
@@ -898,7 +924,8 @@ fn validate_compact_leaves_ct(leaves: &[CompactLeafQ0_64]) -> Result<(), SignErr
     for lp in leaves {
         let d_ok =
             i128_in_pos_band_mask_ct(lp.dss_u64 as i128, LEAF_DSS_MIN_Q64, LEAF_DSS_MAX_Q64);
-        let c_ok = i128_in_pos_band_mask_ct(lp.ccs_u64 as i128, ccs_min, u64::MAX as i128);
+        let c_ok =
+            i128_in_pos_band_mask_ct(lp.ccs_u64 as i128, ccs_min, LEAF_CCS_MAX_COMPACT_Q0_64);
         all_ok &= d_ok & c_ok;
     }
     if black_box(all_ok) == -1 && !leaves.is_empty() {
@@ -948,10 +975,12 @@ fn build_ffldl_subtree_compact(
         let is_1024 = top_k >= DEPTH1024;
         let lp = make_leaf_param(d[0].re, inv_2sigma_sq);
         let cl = CompactLeafQ0_64::from_leaf_param(lp);
-        let band_ok = (leaf_in_certified_band_ct(is_1024, lp) as u8)
-            & (compact_leaf_in_certified_band_ct(is_1024, cl) as u8);
+        let leaf_ok = leaf_in_certified_band_ct(is_1024, lp) as u8;
+        let compact_ok = compact_leaf_in_certified_band_ct(is_1024, cl) as u8;
         leaves[node_idx] = cl;
-        return black_box((band_ok ^ 1) * FFLDL_ERR_DEGENERATE_LEAF);
+        let err = ((leaf_ok ^ 1) * FFLDL_ERR_DEGENERATE_LEAF)
+            | ((leaf_ok & (compact_ok ^ 1)) * FFLDL_ERR_NODE_OUT_OF_RANGE);
+        return black_box(err);
     }
 
     let half = 1_usize << (depth - 1);
@@ -2404,6 +2433,47 @@ pub fn sign_fndsa_1024_compact_single_attempt_ct(
         &mut ws0,
         &mut ws1,
         &mut ws2,
+        s1_out,
+        s2_out,
+    ) {
+        Ok(ok) => ok,
+        Err(_) => {
+            zeroize_slice_i16(s1_out);
+            zeroize_slice_i16(s2_out);
+            false
+        }
+    }
+}
+
+/// Executes a single constant-time Mode S1 streaming `sign_dyn` `FN-DSA-1024` GPV sampling attempt
+/// (`< 256 KiB` live stack, `0` expanded key, `dudect`-ready).
+#[allow(clippy::too_many_arguments)]
+pub fn sign_fndsa_1024_dyn_single_attempt_ct(
+    f: &[i8; N1024],
+    g: &[i8; N1024],
+    big_f: &[i8; N1024],
+    big_g: &[i8; N1024],
+    c: &[u16; N1024],
+    prng: &mut Shake256,
+    s1_out: &mut [i16; N1024],
+    s2_out: &mut [i16; N1024],
+) -> bool {
+    let mut buf0 = ZeroizeArrayCFixQ64::<N1024>::zeroed();
+    let mut buf1 = ZeroizeArrayCFixQ64::<N1024>::zeroed();
+    let mut scratch2n = ZeroizeArrayCFixQ64::<{ 2 * N1024 }>::zeroed();
+    let mut buf4 = ZeroizeArrayCFixQ64::<N1024>::zeroed();
+    match single_attempt_from_c_dyn_5n::<N1024, DEPTH1024, { 2 * N1024 }>(
+        c,
+        f,
+        g,
+        big_f,
+        big_g,
+        INV_2SIGMA_SQ_1024_Q64,
+        prng,
+        &mut buf0,
+        &mut buf1,
+        &mut scratch2n,
+        &mut buf4,
         s1_out,
         s2_out,
     ) {

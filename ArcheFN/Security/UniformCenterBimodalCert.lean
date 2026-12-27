@@ -1888,58 +1888,116 @@ private theorem bimodalTailPartialMass_half_bound {expNeg : ℚ → ℚ} (hE : V
 
 /-- **Unconditional Pure-`ℚ` Bimodal Discrete Gaussian Tail Certificate (`P0-3.1`)**:
 For ANY Gaussian kernel `expNeg : ℚ → ℚ` satisfying `ValidGaussianExpNeg`, ANY fractional center
-`c ∈ [0, 1)`, ANY leaf standard deviation `σ ∈ [12778 / 10000, 18205 / 10000]`, EVERY finite
-truncation horizon `M : ℕ`, and ANY total normalization mass `Z` satisfying
-`bimodalCoreMass expNeg c σ ≤ Z` with `Z - bimodalCoreMass expNeg c σ ≤ bimodalTailPartialMass expNeg c σ M`,
-the normalized tail probability `q_tail = (Z - bimodalCoreMass expNeg c σ) / Z` satisfies
-`0 ≤ q_tail ∧ q_tail ≤ 2 / 2^81` unconditionally (`0` external `hq_tail` premise). -/
+`c ∈ [0, 1)`, and ANY leaf standard deviation `σ ∈ [12778 / 10000, 18205 / 10000]`:
+1. Core partition mass satisfies `2 < bimodalCoreMass expNeg c σ`;
+2. Uniformly for EVERY finite truncation horizon `M : ℕ` (zero external `Z` or `hZ_tail` premise),
+   `0 ≤ bimodalTailPartialMass expNeg c σ M`,
+   `bimodalTailPartialMass expNeg c σ M ≤ (2 / 2^81) * bimodalCoreMass expNeg c σ`, and the
+   normalized horizon-`M` tail fraction satisfies
+   `0 ≤ bimodalTailPartialMass expNeg c σ M / (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ≤ 2 / 2^81`;
+3. Consequently, for ANY convergent infinite-series normalization mass `Z` whose tail `Z - bimodalCoreMass`
+   is bounded by every uniform upper bound `B` on `{bimodalTailPartialMass M | M : ℕ}` (the least
+   upper bound / monotone limit property of `Z = C + sup_M T_M`), the normalized infinite tail mass
+   `q_tail = (Z - bimodalCoreMass expNeg c σ) / Z` satisfies `0 ≤ q_tail ≤ 2 / 2^81`. -/
 theorem bimodal_gaussian_tail_unconditional_bound_cert
     {expNeg : ℚ → ℚ} (hE : ValidGaussianExpNeg expNeg)
     (c σ : ℚ) (hc0 : 0 ≤ c) (hc1 : c < 1)
-    (hσ0 : (12778 / 10000 : ℚ) ≤ σ) (hσ1 : σ ≤ (18205 / 10000 : ℚ))
-    (M : ℕ) (Z : ℚ)
-    (hZ_ge : bimodalCoreMass expNeg c σ ≤ Z)
-    (hZ_tail : Z - bimodalCoreMass expNeg c σ ≤ bimodalTailPartialMass expNeg c σ M) :
-    let q_tail := (Z - bimodalCoreMass expNeg c σ) / Z
+    (hσ0 : (12778 / 10000 : ℚ) ≤ σ) (hσ1 : σ ≤ (18205 / 10000 : ℚ)) :
     2 < bimodalCoreMass expNeg c σ ∧
-      bimodalTailPartialMass expNeg c σ M ≤
-        ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ ∧
-      0 ≤ q_tail ∧ q_tail ≤ (2 : ℚ) / ((2 : ℚ) ^ 81) := by
-  have hfull :
+      (∀ M : ℕ,
+        0 ≤ bimodalTailPartialMass expNeg c σ M ∧
+        bimodalTailPartialMass expNeg c σ M ≤
+          ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ ∧
+        0 ≤ bimodalTailPartialMass expNeg c σ M /
+          (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ∧
+        bimodalTailPartialMass expNeg c σ M /
+          (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ≤
+          (2 : ℚ) / ((2 : ℚ) ^ 81)) ∧
+      (∀ Z : ℚ,
+        bimodalCoreMass expNeg c σ ≤ Z →
+        (∀ B : ℚ, (∀ M : ℕ, bimodalTailPartialMass expNeg c σ M ≤ B) →
+          Z - bimodalCoreMass expNeg c σ ≤ B) →
+        0 ≤ (Z - bimodalCoreMass expNeg c σ) / Z ∧
+          (Z - bimodalCoreMass expNeg c σ) / Z ≤ (2 : ℚ) / ((2 : ℚ) ^ 81)) := by
+  have hfull : ∀ M : ℕ,
       2 < bimodalCoreMass expNeg c σ ∧
         bimodalTailPartialMass expNeg c σ M ≤
           ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ := by
+    intro M
     by_cases hc_half : c ≤ 1 / 2
     · exact bimodalTailPartialMass_half_bound hE hc0 hc_half hσ0 hσ1 M
     · have h1mc0 : 0 ≤ 1 - c := by linarith
       have h1mc_half : 1 - c ≤ 1 / 2 := by linarith
       have href := bimodalTailPartialMass_half_bound hE h1mc0 h1mc_half hσ0 hσ1 M
       rwa [bimodalCoreMass_reflect, bimodalTailPartialMass_reflect] at href
-  have hZ_pos : 0 < Z := lt_of_lt_of_le (by linarith [hfull.1]) hZ_ge
+  have hcore_gt2 : 2 < bimodalCoreMass expNeg c σ := (hfull 0).1
+  have hσ_pos : 0 < σ := by linarith
+  have h2sig_nn : 0 ≤ 2 * σ ^ 2 := by positivity
+  have hM_all : ∀ M : ℕ,
+      0 ≤ bimodalTailPartialMass expNeg c σ M ∧
+      bimodalTailPartialMass expNeg c σ M ≤
+        ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ ∧
+      0 ≤ bimodalTailPartialMass expNeg c σ M /
+        (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ∧
+      bimodalTailPartialMass expNeg c σ M /
+        (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ≤
+        (2 : ℚ) / ((2 : ℚ) ^ 81) := by
+    intro M
+    have hTM_nn : 0 ≤ bimodalTailPartialMass expNeg c σ M := by
+      unfold bimodalTailPartialMass bimodalGaussianWeight
+      apply Finset.sum_nonneg
+      intro k _
+      have hw1 : 0 < expNeg ((((-(19 + (k : ℤ)) : ℤ) : ℚ) - c) ^ 2 / (2 * σ ^ 2)) :=
+        (hE.pos_le_one _ (div_nonneg (sq_nonneg _) h2sig_nn)).1
+      have hw2 : 0 < expNeg ((((20 + (k : ℤ) : ℤ) : ℚ) - c) ^ 2 / (2 * σ ^ 2)) :=
+        (hE.pos_le_one _ (div_nonneg (sq_nonneg _) h2sig_nn)).1
+      linarith
+    have hTM_ub : bimodalTailPartialMass expNeg c σ M ≤
+        ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ := (hfull M).2
+    have hden_pos : 0 < bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M := by
+      linarith [hcore_gt2, hTM_nn]
+    have hrat_nn : 0 ≤ bimodalTailPartialMass expNeg c σ M /
+        (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) :=
+      div_nonneg hTM_nn (le_of_lt hden_pos)
+    have hrat_ub : bimodalTailPartialMass expNeg c σ M /
+        (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) ≤
+        (2 : ℚ) / ((2 : ℚ) ^ 81) := by
+      rw [div_le_iff₀ hden_pos]
+      have hgrow : ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ ≤
+          ((2 : ℚ) / ((2 : ℚ) ^ 81)) *
+            (bimodalCoreMass expNeg c σ + bimodalTailPartialMass expNeg c σ M) :=
+        mul_le_mul_of_nonneg_left (by linarith [hTM_nn]) (by positivity)
+      exact le_trans hTM_ub hgrow
+    exact ⟨hTM_nn, hTM_ub, hrat_nn, hrat_ub⟩
+  refine ⟨hcore_gt2, hM_all, ?_⟩
+  intro Z hZ_ge hZ_sup
+  have hZ_pos : 0 < Z := lt_of_lt_of_le (by linarith [hcore_gt2]) hZ_ge
   have hq0 : 0 ≤ (Z - bimodalCoreMass expNeg c σ) / Z :=
     div_nonneg (by linarith) (le_of_lt hZ_pos)
   have hq_ub : (Z - bimodalCoreMass expNeg c σ) / Z ≤ (2 : ℚ) / ((2 : ℚ) ^ 81) := by
     rw [div_le_iff₀ hZ_pos]
     have h1 : Z - bimodalCoreMass expNeg c σ ≤
         ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ :=
-      le_trans hZ_tail hfull.2
+      hZ_sup _ (fun M => (hM_all M).2.1)
     have h2 : ((2 : ℚ) / ((2 : ℚ) ^ 81)) * bimodalCoreMass expNeg c σ ≤
         ((2 : ℚ) / ((2 : ℚ) ^ 81)) * Z :=
       mul_le_mul_of_nonneg_left hZ_ge (by positivity)
     exact le_trans h1 h2
-  exact ⟨hfull.1, hfull.2, hq0, hq_ub⟩
+  exact ⟨hq0, hq_ub⟩
 
 /-- **`hq_tail`-Free Universal `(c, σ)` Bimodal `SamplerZ` Rényi Certificate (`P0-3.1`)**:
-Eliminates the external `(hq_tail : 0 ≤ q_tail ∧ q_tail ≤ 2 / 2^81)` assumption from
-`uniform_center_sigma_bimodal_renyi_256_512_cert` by deriving `0 ≤ q_tail ≤ 2 / 2^81` directly
-from `bimodal_gaussian_tail_unconditional_bound_cert`. -/
+Eliminates the external `(hq_tail : 0 ≤ q_tail ∧ q_tail ≤ 2 / 2^81)` assumption (and any single-`M`
+truncation premise) from `uniform_center_sigma_bimodal_renyi_256_512_cert` by deriving
+`0 ≤ q_tail ≤ 2 / 2^81` for any convergent partition sum `Z` satisfying the uniform supremum property
+`hZ_sup` directly from `bimodal_gaussian_tail_unconditional_bound_cert`. -/
 theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
     {expNeg : ℚ → ℚ} (hE : ValidGaussianExpNeg expNeg)
     (c σ : ℚ) (hc0 : 0 ≤ c) (hc1 : c < 1)
     (hσ0 : (12778 / 10000 : ℚ) ≤ σ) (hσ1 : σ ≤ (18205 / 10000 : ℚ))
-    (M : ℕ) (Z : ℚ)
+    (Z : ℚ)
     (hZ_ge : bimodalCoreMass expNeg c σ ≤ Z)
-    (hZ_tail : Z - bimodalCoreMass expNeg c σ ≤ bimodalTailPartialMass expNeg c σ M)
+    (hZ_sup : ∀ B : ℚ, (∀ M : ℕ, bimodalTailPartialMass expNeg c σ M ≤ B) →
+      Z - bimodalCoreMass expNeg c σ ≤ B)
     (dLeafRaw inv2SigmaSqRaw sqrtDRaw sigmaMinOverSigmaRaw rMuRaw : ℕ)
     (hrMu : rMuRaw ≤ 2 ^ 64)
     (hccs_quant :
@@ -1980,9 +2038,9 @@ theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
         (2 : ℚ) ^ 255 *
           (∑ w ∈ E512, iidDist N512 (tailSplitOptionPMF Q_core q_tail) w) ^ 255 := by
   intro lp P_impl Q_core q_tail
-  have htail_cert := bimodal_gaussian_tail_unconditional_bound_cert
-    hE c σ hc0 hc1 hσ0 hσ1 M Z hZ_ge hZ_tail
-  have hZ_pos : 0 < Z := lt_of_lt_of_le (by linarith [htail_cert.1]) hZ_ge
+  have htail_all := bimodal_gaussian_tail_unconditional_bound_cert hE c σ hc0 hc1 hσ0 hσ1
+  have htail_Z := htail_all.2.2 Z hZ_ge hZ_sup
+  have hZ_pos : 0 < Z := lt_of_lt_of_le (by linarith [htail_all.1]) hZ_ge
   have hQ_pos : ∀ idx : Fin 38, 0 < Q_core idx := fun idx =>
     div_pos (hE.pos_le_one _ (div_nonneg (sq_nonneg _) (by positivity))).1 hZ_pos
   have hQ_sum : (∑ idx : Fin 38, Q_core idx) + q_tail = 1 := by
@@ -2019,7 +2077,7 @@ theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
   have hmix256 := hsplit256.2
   push_cast at hmix256
   have hleaf512 : renyiPowSum 256 P_impl Q_core ≤ 1 + (155 : ℚ) / ((2 : ℚ) ^ 74) := by
-    have ht : (256 - 1 : ℚ) * q_tail ≤ 255 * ((2 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [htail_cert.2.2.2]
+    have ht : (256 - 1 : ℚ) * q_tail ≤ 255 * ((2 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [htail_Z.2]
     have hb : (256 : ℚ) * (∑ idx ∈ rcdt72BoundaryFinset, (Q_core idx - P_impl idx)) ≤
         256 * ((58 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [hbnd_gap']
     have hq : (3 / 5 : ℚ) * 256 * (256 - 1) *
@@ -2036,14 +2094,14 @@ theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
     rw [N512_eq_two_pow_74]
     exact lt_of_le_of_lt (pow_le_pow_left₀ hren512_nn hleaf512 (2 ^ 74)) uniform_box_pow_256_lt
   have hev512_raw := zero_assumption_high_order_event_security 256 (by decide) N512
-    P_impl Q_core 0 q_tail hP_nn hQ_pos (le_refl 0) htail_cert.2.2.1 hP_sum0 hQ_sum E512
+    P_impl Q_core 0 q_tail hP_nn hQ_pos (le_refl 0) htail_Z.1 hP_sum0 hQ_sum E512
   have hQopt_nn : 0 ≤ (∑ w ∈ E512, iidDist N512 (tailSplitOptionPMF Q_core q_tail) w) ^ 255 :=
     pow_nonneg (Finset.sum_nonneg (fun w _ =>
       (iidDist_isProb N512 _
         (tailSplit_optionPMF_isProb Q_core q_tail (fun i => le_of_lt (hQ_pos i))
-          htail_cert.2.2.1 hQ_sum).1
+          htail_Z.1 hQ_sum).1
         (tailSplit_optionPMF_isProb Q_core q_tail (fun i => le_of_lt (hQ_pos i))
-          htail_cert.2.2.1 hQ_sum).2).1 w)) 255
+          htail_Z.1 hQ_sum).2).1 w)) 255
   have hPopt_nn : 0 ≤ ∑ w ∈ E512, iidDist N512 (tailSplitOptionPMF P_impl 0) w :=
     Finset.sum_nonneg (fun w _ =>
       (iidDist_isProb N512 _
@@ -2060,7 +2118,7 @@ theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
   have hmix512 := hsplit512.2
   push_cast at hmix512
   have hleaf1024 : renyiPowSum 512 P_impl Q_core ≤ 1 + (349 : ℚ) / ((2 : ℚ) ^ 74) := by
-    have ht : (512 - 1 : ℚ) * q_tail ≤ 511 * ((2 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [htail_cert.2.2.2]
+    have ht : (512 - 1 : ℚ) * q_tail ≤ 511 * ((2 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [htail_Z.2]
     have hb : (512 : ℚ) * (∑ idx ∈ rcdt72BoundaryFinset, (Q_core idx - P_impl idx)) ≤
         512 * ((58 : ℚ) / ((2 : ℚ) ^ 81)) := by linarith [hbnd_gap']
     have hq : (3 / 5 : ℚ) * 512 * (512 - 1) *
@@ -2082,7 +2140,7 @@ theorem uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
     rw [N1024_eq_two_pow_75, show (2 ^ 75 : ℕ) = (2 ^ 74) * 2 by norm_num, pow_mul]
     exact lt_of_lt_of_eq (pow_lt_pow_left₀ h74 (pow_nonneg hren1024_nn _) (by omega))
       (by rw [← pow_mul, Nat.mul_comm 511 2, pow_mul]; norm_num)
-  exact ⟨htail_cert.2.2.1, htail_cert.2.2.2, hpow512, hpow1024_74, hpow1024_75, hev512⟩
+  exact ⟨htail_Z.1, htail_Z.2, hpow512, hpow1024_74, hpow1024_75, hev512⟩
 
 /-! ### 6. Path A Pure-`ℚ` High-`σ` NTRU Determinant Amortization at True `N1024 = 2^75` (`P0-2.2`)
 

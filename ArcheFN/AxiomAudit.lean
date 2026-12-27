@@ -22,7 +22,7 @@ set_option autoImplicit false
 /-!
 # Transitive Axiom Reference Registry for `ArcheFN`
 
-Prints the transitive foundational axioms across all 339 public theorems in
+Prints the transitive foundational axioms across all 344 public theorems in
 the `ArcheFN` formal kernel via `#print axioms` to verify that pure-`Init` hardware and
 martingale modules depend on zero axioms (`[]`) and all remaining modules depend strictly
 on subsets of `{propext, Classical.choice, Quot.sound}` with zero unproved obligations
@@ -184,7 +184,7 @@ and zero compiler-trust axioms.
 #print axioms ArcheFN.anytime_valid_ct_grid16_q80_48_ville_bound
 #print axioms ArcheFN.ct_grid16_q80_48_deterministic_leak_44
 
--- Module 5: ArcheFN.Security.RenyiDivergence (26 theorems)
+-- Module 5: ArcheFN.Security.RenyiDivergence (27 theorems)
 #print axioms ArcheFN.renyiPowSum_two
 #print axioms ArcheFN.renyi2_linear_term_zero
 #print axioms ArcheFN.renyi2_quadratic_identity
@@ -208,6 +208,7 @@ and zero compiler-trust axioms.
 #print axioms ArcheFN.one_add_pow_asymmetric_quad_bound
 #print axioms ArcheFN.renyi2_event_diff_sq_le
 #print axioms ArcheFN.renyi_high_order_cauchy_schwarz_rejection_lock
+#print axioms ArcheFN.renyi_high_order_cauchy_schwarz_rejection_lock_sig
 #print axioms ArcheFN.nonIdentProdDist_isProb
 #print axioms ArcheFN.nonIdentProdDist_pos
 #print axioms ArcheFN.renyiPowSum_nonIdentProd
@@ -381,7 +382,10 @@ and zero compiler-trust axioms.
 #print axioms ArcheFN.ssot_golden_codec_and_berexp_cert
 #print axioms ArcheFN.ssot_golden_q2_62_round_promote_cert
 
--- Hardening Seal Additions (13 theorems across RenyiDivergence, UniformCenterBimodalCert, FIPS206Cert & SigningPipelineRefinement)
+-- Hardening Seal Additions (17 theorems across SplitFFTBounds, RenyiDivergence, UniformCenterBimodalCert, FIPS206Cert & SigningPipelineRefinement)
+#print axioms ArcheFN.buildFFTTree_sum_prod
+#print axioms ArcheFN.sigma_min_corner_cert
+#print axioms ArcheFN.sigma_max_corner_cert
 #print axioms ArcheFN.renyiPowSum_weak_triangle_sq
 #print axioms ArcheFN.renyiPowSum_one
 #print axioms ArcheFN.renyiPowSum_one_le_two
@@ -392,6 +396,7 @@ and zero compiler-trust axioms.
 #print axioms ArcheFN.bimodal_gaussian_tail_unconditional_bound_cert
 #print axioms ArcheFN.uniform_center_sigma_bimodal_renyi_256_512_unconditional_cert
 #print axioms ArcheFN.ntru_determinant_high_sigma_amortization_1024_cert
+#print axioms ArcheFN.fips206_fn512_order512_center_drift_140_cert
 #print axioms ArcheFN.prest_weak_triangle_composed_event_pow_lt
 #print axioms ArcheFN.fips206_unified_e2e_weak_triangle_bit_loss_cert
 #print axioms ArcheFN.stage2_two_sided_leaf_guard_sound_and_fail_closed

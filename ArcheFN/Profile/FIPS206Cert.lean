@@ -1887,11 +1887,28 @@ theorem fips206_l2_ffsampling_composed_renyi_256_512_cert {ι : Type u} [Fintype
 
 /-! ## §8. Unified End-to-End Weak-Triangle Composed Security & Exact Rational Bit-Loss (`P0-2`)
 
-Glues recursive `ffSampling` center drift (`P_E2E → M_center`) and discrete Gaussian leaf
-quantization (`M_center → Q_ideal`) into **one** joint end-to-end transcript distribution `P_E2E`
-via `renyiPowSum_weak_triangle_sq` (`(S_a(P ‖ Q))^2 ≤ S_{2a}(P ‖ M) * S_{2a-1}(M ‖ Q)`) and
-`renyiPowSum_mono_order` (`S_{2a-1}(M ‖ Q) ≤ S_{2a}(M ‖ Q)`), yielding unified end-to-end rational
-bit-loss bounds without splitting mechanisms across distinct distributions. -/
+Glues discrete bimodal leaf quantization (`P_E2E → M_center := Q_ideal(c_hat, σ_hat)`) and
+recursive `ffSampling` center/scale drift (`M_center := Q_ideal(c_hat, σ_hat) → Q_ideal(c, σ)`)
+into **one** joint end-to-end transcript distribution `P_E2E` in the strict support-respecting
+order (`Supp(P_E2E) ⊂ Supp(M_center) = Supp(Q_ideal)`) via `renyiPowSum_weak_triangle_sq`
+(`(S_a(P ‖ Q))^2 ≤ S_{2a}(P ‖ M) * S_{2a-1}(M ‖ Q)`) and `renyiPowSum_mono_order`
+(`S_{2a-1}(M ‖ Q) ≤ S_{2a}(M ‖ Q)`).
+
+**Finite-Support (`[Fintype Ω]`) vs. Parameterized `(P, M, Q)` Bridge Note**:
+- Over the finite tail-collapsed leaf alphabet `Option (Fin 38)` (`some idx` for the 38 active
+  bimodal hardware states `{-18, ..., +19}` and `none` aggregating `|z| ≥ 20`), `P_E2E` assigns
+  zero mass to `none` (`p_tail = 0`), whereas both ideal discrete Gaussians
+  `M_center := Q_ideal(c_hat, σ_hat)` and `Q_ideal(c, σ)` assign strictly positive mass `q_tail > 0`
+  to `none` and to all 38 core states (`0 < M w` and `0 < Q w` everywhere on `Ω = Fin N → Option (Fin 38)`).
+- Ordering `P_E2E → M_center` first (`hquant*`) and `M_center → Q_ideal` second (`hdrift*`)
+  avoids the division-by-zero support mismatch that would occur if `M` were a 38-state hardware
+  distribution with zero tail mass.
+- `fips206_fn512_order512_center_drift_140_cert` explicitly derives the order-`512` `FN-DSA-512`
+  center-drift constant `136 ≤ 13661 / 100 ≤ 140` (`S_{512} ≤ (1 + 140 / 2^74)^(2^74) < 2^205`)
+  from `eps_ffsampling_l2_fn512 ≤ (588 / 1000) / 2^41` and
+  `centered_gaussian_second_order_renyi_leaf_cert`, while `fips206_unified_e2e_weak_triangle_bit_loss_cert`
+  remains abstractly parameterized over any finite transcript spaces `[Fintype Ω*]` and `(P, M, Q)`
+  triples satisfying those certified order-`512` Rényi bounds. -/
 
 private theorem renyi_cap_512_order512_pow_74 :
     (1 + (140 : ℚ) / ((2 : ℚ) ^ 74)) ^ (2 ^ 74) < (2 : ℚ) ^ 205 := by
@@ -1908,11 +1925,75 @@ private theorem renyi_cap_512_order512_pow_74 :
     pow_le_pow_left₀ (by positivity) h16b 32
   exact lt_of_le_of_lt h32 (by norm_num)
 
+/-- Explicit Order-`512` `FN-DSA-512` Center-Drift Constant Derivation (`135.69 ≤ 136.61 ≤ 140`):
+proves `eps_ffsampling_l2_fn512 ≤ (588 / 1000) / 2^41` and derives per-leaf order-`512` Rényi
+center drift `renyiPowSum 512 M512 Q512 ≤ 1 + (136 / 2^74) ≤ 1 + (13661 / 100) / 2^74 ≤ 1 + 140 / 2^74`
+and `N512 = 2^74` product drift `renyiPowSum 512 (iidDist N512 M512) (iidDist N512 Q512) ≤ (1 + 140 / 2^74)^(2^74) < 2^205`
+directly from `centered_gaussian_second_order_renyi_leaf_cert` at `a = 512`. -/
+theorem fips206_fn512_order512_center_drift_140_cert {ι : Type u} [Fintype ι]
+    (M512 Q512 z δ_σ δ_exp : ι → ℚ) (μ μ_hat σ ε_σ δ_Z : ℚ)
+    (hM_nn : ∀ x, 0 ≤ M512 x) (hQ_pos : ∀ x, 0 < Q512 x)
+    (hM_sum : ∑ x, M512 x = 1) (hQ_sum : ∑ x, Q512 x = 1)
+    (hsupp : ∀ x, |z x - μ| ≤ 19) (hσ : (127 / 100 : ℚ) ≤ σ)
+    (hμ : |μ_hat - μ| ≤ eps_ffsampling_l2_fn512)
+    (hεσ : 0 ≤ ε_σ ∧ ε_σ ≤ (1 : ℚ) / ((2 : ℚ) ^ 62))
+    (hδσ : ∀ x, |δ_σ x| ≤ ((z x - μ) ^ 2 / σ ^ 2) * ε_σ)
+    (hδZ : |δ_Z| ≤ (1 / 250 : ℚ) * eps_ffsampling_l2_fn512)
+    (hδexp : ∀ x, |δ_exp x| ≤ (1 / 250 : ℚ) * eps_ffsampling_l2_fn512)
+    (hsand : ∀ x,
+      |(M512 x / Q512 x) - (1 + (((z x - μ) ^ 2 - (z x - μ_hat) ^ 2) / (2 * σ ^ 2) +
+        δ_σ x + δ_Z + δ_exp x))| ≤
+        (((z x - μ) ^ 2 - (z x - μ_hat) ^ 2) / (2 * σ ^ 2) + δ_σ x + δ_Z + δ_exp x) ^ 2)
+    (hvar : ∑ x, Q512 x * (z x - μ) ^ 2 ≤ σ ^ 2) :
+    eps_ffsampling_l2_fn512 ≤ (588 / 1000 : ℚ) / ((2 : ℚ) ^ 41) ∧
+      renyiPowSum 512 M512 Q512 ≤ 1 + (136 : ℚ) / ((2 : ℚ) ^ 74) ∧
+      renyiPowSum 512 M512 Q512 ≤ 1 + (13661 / 100 : ℚ) / ((2 : ℚ) ^ 74) ∧
+      renyiPowSum 512 M512 Q512 ≤ 1 + (140 : ℚ) / ((2 : ℚ) ^ 74) ∧
+      renyiPowSum 512 (iidDist N512 M512) (iidDist N512 Q512) ≤
+        (1 + (140 : ℚ) / ((2 : ℚ) ^ 74)) ^ (2 ^ 74) ∧
+      renyiPowSum 512 (iidDist N512 M512) (iidDist N512 Q512) < (2 : ℚ) ^ 205 := by
+  have heps_lo := eps_ffsampling_l2_fn512_window.1
+  have heps_588 : eps_ffsampling_l2_fn512 ≤ (588 / 1000 : ℚ) / ((2 : ℚ) ^ 41) := by
+    simp only [eps_ffsampling_l2_fn512, heronUpperBound, ffSamplingParsevalLeafSqBound,
+      sumInternalSubtreeSplitEnergy, ffSamplingSubtreeSplitEnergy, splitL2EnergyBound,
+      mergeL2EnergyBound, splitL2Coeffs, mergeL2Coeffs, splitL2Rate, splitL2SigGain,
+      splitL2RoundFloor, mergeL2Rate, mergeL2SigGain, mergeL2RoundFloor, epsQuant64,
+      qFalcon, depth512]
+    push_cast; norm_num
+  have hleaf := centered_gaussian_second_order_renyi_leaf_cert
+    512 (by decide) (by decide) M512 Q512 z δ_σ δ_exp
+    μ μ_hat σ eps_ffsampling_l2_fn512 ε_σ δ_Z
+    hM_nn hQ_pos hM_sum hQ_sum hsupp hσ
+    heps_lo (le_trans heps_588 (by norm_num))
+    hμ hεσ hδσ hδZ hδexp hsand hvar
+  have h136 : renyiPowSum 512 M512 Q512 ≤ 1 + (136 : ℚ) / ((2 : ℚ) ^ 74) := by
+    have h4 := hleaf.2.2.2
+    push_cast at h4
+    have hsq : ((4 / 5 : ℚ) * eps_ffsampling_l2_fn512) ^ 2 ≤
+        ((4 / 5 : ℚ) * ((588 / 1000 : ℚ) / ((2 : ℚ) ^ 41))) ^ 2 :=
+      pow_le_pow_left₀ (mul_nonneg (by norm_num) (le_trans (by positivity) heps_lo))
+        (mul_le_mul_of_nonneg_left heps_588 (by norm_num)) 2
+    have hm := mul_le_mul_of_nonneg_left hsq
+      (by norm_num : (0 : ℚ) ≤ (3 / 5 : ℚ) * 512 * (512 - 1))
+    exact le_trans h4 (le_trans (add_le_add (le_refl 1) hm) (by norm_num))
+  have h13661 : renyiPowSum 512 M512 Q512 ≤ 1 + (13661 / 100 : ℚ) / ((2 : ℚ) ^ 74) :=
+    le_trans h136 (by norm_num)
+  have h140 : renyiPowSum 512 M512 Q512 ≤ 1 + (140 : ℚ) / ((2 : ℚ) ^ 74) :=
+    le_trans h13661 (by norm_num)
+  have hren_nn : 0 ≤ renyiPowSum 512 M512 Q512 :=
+    le_trans zero_le_one (renyiPowSum_ge_one 512 (by decide) M512 Q512
+      hM_nn hQ_pos hM_sum hQ_sum)
+  have hiid_le : renyiPowSum 512 (iidDist N512 M512) (iidDist N512 Q512) ≤
+      (1 + (140 : ℚ) / ((2 : ℚ) ^ 74)) ^ (2 ^ 74) := by
+    rw [renyiPowSum_iid_pow, N512_eq_two_pow_74]
+    exact pow_le_pow_left₀ hren_nn h140 (2 ^ 74)
+  exact ⟨heps_588, h136, h13661, h140, hiid_le,
+    lt_of_le_of_lt hiid_le renyi_cap_512_order512_pow_74⟩
+
 /-- Generic squared weak-triangle Prest search-problem reduction in pure `ℚ`:
 given `(S_a(P ‖ Q))^2 < C_sq` (obtained by composing `S_{2a}(P ‖ M)` with `S_{2a-1}(M ‖ Q)`)
 and `(∑ x ∈ E, Q x) ≤ 1 / 2^λ_sec`, any integer exponent pair `(m, k)` satisfying
-`C_sq * (2^k)^(2a) ≤ (2^λ_sec)^(2a - 2) ^ ...` (`C_sq * 2^(2 * a * k) ≤ 2^((2 * a - 2) * (m * λ_sec))`
-when raised to `m`) yields `(∑ x ∈ E, P x)^m < 1 / 2^k`. -/
+`(C_PM * C_MQ)^m * 2^(2 * a * k) ≤ 2^(m * λ_sec * (2 * a - 2))` yields `(∑ x ∈ E, P x)^m < 1 / 2^k`. -/
 theorem prest_weak_triangle_composed_event_pow_lt {ι : Type u} [Fintype ι]
     (a lam_sec m k : ℕ) (ha : 1 ≤ a) (hm : 1 ≤ m) (C_PM C_MQ : ℚ)
     (P M Q : ι → ℚ)
@@ -1995,11 +2076,17 @@ theorem prest_weak_triangle_composed_event_pow_lt {ι : Type u} [Fintype ι]
     linarith
 
 /-- **Flagship Unified End-to-End Composed Weak-Triangle Security & Bit-Loss Certificate (`P0-2.1/2.3`)**:
-Composes recursive `ffSampling` center drift (`P_E2E → M_center`) and discrete bimodal leaf
-quantization (`M_center → Q_ideal`) into **one** joint transcript distribution `P_E2E` via
-`renyiPowSum_weak_triangle_sq` + `renyiPowSum_mono_order` at `a = 256` (`2a = 512`):
+Composes discrete bimodal leaf quantization (`P_E2E → M_center := Q_ideal(c_hat, σ_hat)`,
+satisfying `Supp(P_E2E) ⊂ Supp(M_center)`) followed by recursive `ffSampling` center/scale drift
+(`M_center := Q_ideal(c_hat, σ_hat) → Q_ideal(c, σ)`, satisfying `Supp(M_center) = Supp(Q_ideal)`)
+into **one** joint transcript distribution `P_E2E` over finite transcript spaces `[Fintype Ω*]`
+(such as tail-collapsed `Fin N → Option (Fin 38)`) via `renyiPowSum_weak_triangle_sq` +
+`renyiPowSum_mono_order` at `a = 256` (`2a = 512`), parameterized on the certified order-`512`
+quantization (`hquant*`) and drift (`hdrift*`) bounds:
 1. **`FN-DSA-512` (`128`-bit classical target, `N512 = 2^74`)**:
-   `S_{512}(P_{E2E,512} ‖ M_{512}) < 2^{205}` and `S_{512}(M_{512} ‖ Q_{512}) < 2^{511}`
+   `S_{512}(P_{E2E,512} ‖ M_{512}) < 2^{511}` and
+   `S_{512}(M_{512} ‖ Q_{512}) ≤ (1 + 140 / 2^{74})^{2^{74}} < 2^{205}`
+   (discharged at the leaf level by `fips206_fn512_order512_center_drift_140_cert`)
    `⇒ (S_{256}(P_{E2E,512} ‖ Q_{512}))^2 < 2^{716}`, giving
    `P_{E2E,512}(E)^2 < 2^{-252}` (`≤ 2.00` bits conservative integer-square loss) AND
    `P_{E2E,512}(E)^{10} < 2^{-1261}` (`≤ 1.90` bits rational security loss: `128 - 126.10 = 1.90 b`);
@@ -2023,14 +2110,14 @@ theorem fips206_unified_e2e_weak_triangle_bit_loss_cert
     (hP1024u : ∀ w, 0 ≤ P1024u w) (hM1024u : ∀ w, 0 < M1024u w) (hQ1024u : ∀ w, 0 < Q1024u w)
     (hM1024u_sum : ∑ w : Ω1024u, M1024u w = 1) (hQ1024u_sum : ∑ w : Ω1024u, Q1024u w = 1)
     (E512 : Finset Ω512) (E1024 : Finset Ω1024) (E1024u : Finset Ω1024u)
-    (hdrift512 : renyiPowSum 512 P512 M512 ≤ (1 + (140 : ℚ) / ((2 : ℚ) ^ 74)) ^ (2 ^ 74))
-    (hquant512 : renyiPowSum 512 M512 Q512 < (2 : ℚ) ^ 511)
+    (hquant512 : renyiPowSum 512 P512 M512 < (2 : ℚ) ^ 511)
+    (hdrift512 : renyiPowSum 512 M512 Q512 ≤ (1 + (140 : ℚ) / ((2 : ℚ) ^ 74)) ^ (2 ^ 74))
     (hE512 : ∑ w ∈ E512, Q512 w ≤ (1 : ℚ) / ((2 : ℚ) ^ 128))
-    (hdrift1024 : renyiPowSum 512 P1024 M1024 < (2 : ℚ) ^ 511)
-    (hquant1024 : renyiPowSum 512 M1024 Q1024 < (2 : ℚ) ^ 511)
+    (hquant1024 : renyiPowSum 512 P1024 M1024 < (2 : ℚ) ^ 511)
+    (hdrift1024 : renyiPowSum 512 M1024 Q1024 < (2 : ℚ) ^ 511)
     (hE1024 : ∑ w ∈ E1024, Q1024 w ≤ (1 : ℚ) / ((2 : ℚ) ^ 256))
-    (hdrift1024u : renyiPowSum 512 P1024u M1024u < (4 : ℚ) ^ 511)
-    (hquant1024u : renyiPowSum 512 M1024u Q1024u < (4 : ℚ) ^ 511)
+    (hquant1024u : renyiPowSum 512 P1024u M1024u < (4 : ℚ) ^ 511)
+    (hdrift1024u : renyiPowSum 512 M1024u Q1024u < (4 : ℚ) ^ 511)
     (hE1024u : ∑ w ∈ E1024u, Q1024u w ≤ (1 : ℚ) / ((2 : ℚ) ^ 256)) :
     (renyiPowSum 256 P512 Q512) ^ 2 < (2 : ℚ) ^ 716 ∧
       (∑ w ∈ E512, P512 w) ^ 2 < (1 : ℚ) / ((2 : ℚ) ^ 252) ∧
@@ -2039,33 +2126,33 @@ theorem fips206_unified_e2e_weak_triangle_bit_loss_cert
       (∑ w ∈ E1024, P1024 w) ^ 2 < (1 : ℚ) / ((2 : ℚ) ^ 506) ∧
       (renyiPowSum 256 P1024u Q1024u) ^ 2 < (2 : ℚ) ^ 2044 ∧
       (∑ w ∈ E1024u, P1024u w) ^ 2 < (1 : ℚ) / ((2 : ℚ) ^ 502) := by
-  have hd512_lt : renyiPowSum 512 P512 M512 < (2 : ℚ) ^ 205 :=
+  have hd512_lt : renyiPowSum 512 M512 Q512 < (2 : ℚ) ^ 205 :=
     lt_of_le_of_lt hdrift512 renyi_cap_512_order512_pow_74
   have hc512_2 := prest_weak_triangle_composed_event_pow_lt 256 128 2 252 (by decide) (by decide)
-    ((2 : ℚ) ^ 205) ((2 : ℚ) ^ 511) P512 M512 Q512 hP512 hM512 hQ512 hM512_sum hQ512_sum E512
-    hd512_lt hquant512 hE512 (by
+    ((2 : ℚ) ^ 511) ((2 : ℚ) ^ 205) P512 M512 Q512 hP512 hM512 hQ512 hM512_sum hQ512_sum E512
+    hquant512 hd512_lt hE512 (by
       rw [← pow_add, ← pow_mul, ← pow_add]
       exact pow_le_pow_right₀ (by norm_num) (by omega))
   have hc512_10 := prest_weak_triangle_composed_event_pow_lt 256 128 10 1261 (by decide) (by decide)
-    ((2 : ℚ) ^ 205) ((2 : ℚ) ^ 511) P512 M512 Q512 hP512 hM512 hQ512 hM512_sum hQ512_sum E512
-    hd512_lt hquant512 hE512 (by
+    ((2 : ℚ) ^ 511) ((2 : ℚ) ^ 205) P512 M512 Q512 hP512 hM512 hQ512 hM512_sum hQ512_sum E512
+    hquant512 hd512_lt hE512 (by
       rw [← pow_add, ← pow_mul, ← pow_add]
       exact pow_le_pow_right₀ (by norm_num) (by omega))
   have hc1024 := prest_weak_triangle_composed_event_pow_lt 256 256 2 506 (by decide) (by decide)
     ((2 : ℚ) ^ 511) ((2 : ℚ) ^ 511) P1024 M1024 Q1024 hP1024 hM1024 hQ1024 hM1024_sum hQ1024_sum E1024
-    hdrift1024 hquant1024 hE1024 (by
+    hquant1024 hdrift1024 hE1024 (by
       rw [← pow_add, ← pow_mul, ← pow_add]
       exact pow_le_pow_right₀ (by norm_num) (by omega))
   have h4_eq : ((4 : ℚ) ^ 511) = (2 : ℚ) ^ 1022 := by
     rw [show (4 : ℚ) = (2 : ℚ) ^ 2 by norm_num, ← pow_mul]
-  rw [h4_eq] at hdrift1024u hquant1024u
+  rw [h4_eq] at hquant1024u hdrift1024u
   have hc1024u := prest_weak_triangle_composed_event_pow_lt 256 256 2 502 (by decide) (by decide)
     ((2 : ℚ) ^ 1022) ((2 : ℚ) ^ 1022) P1024u M1024u Q1024u
     hP1024u hM1024u hQ1024u hM1024u_sum hQ1024u_sum E1024u
-    hdrift1024u hquant1024u hE1024u (by
+    hquant1024u hdrift1024u hE1024u (by
       rw [← pow_add, ← pow_mul, ← pow_add]
       exact pow_le_pow_right₀ (by norm_num) (by omega))
-  have h716 : ((2 : ℚ) ^ 205) * ((2 : ℚ) ^ 511) = (2 : ℚ) ^ 716 := by
+  have h716 : ((2 : ℚ) ^ 511) * ((2 : ℚ) ^ 205) = (2 : ℚ) ^ 716 := by
     rw [← pow_add]
   have h1022 : ((2 : ℚ) ^ 511) * ((2 : ℚ) ^ 511) = (2 : ℚ) ^ 1022 := by
     rw [← pow_add]

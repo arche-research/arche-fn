@@ -6,12 +6,12 @@
 //!
 //! Each scrub helper is marked `#[inline(never)]`, feeds zero values through
 //! `core::hint::black_box`, passes the buffer pointer through `black_box`, and concludes with a
-//! `SeqCst` compiler fence so dead-store elimination cannot remove the zeroization stores in
-//! `--release` builds.
+//! `SeqCst` hardware memory fence (`dmb` on ARM/Cortex-M4, `fence rw, rw` on RISC-V) so neither
+//! dead-store elimination nor weakly ordered store buffers can elide or delay secret scrubbing.
 
 use core::hint::black_box;
 use core::ops::{Deref, DerefMut};
-use core::sync::atomic::{compiler_fence, Ordering};
+use core::sync::atomic::{fence, Ordering};
 
 use crate::dyadic::{CFixQ2_62, CFixQ32_64, CFixQ64, Q64_64};
 use crate::sign::{CompactLeafQ0_64, LeafParam};
@@ -23,7 +23,7 @@ pub fn zeroize_slice_u8(buf: &mut [u8]) {
         *slot = black_box(0_u8);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `u16` slice without dead-store elimination.
@@ -33,7 +33,7 @@ pub fn zeroize_slice_u16(buf: &mut [u16]) {
         *slot = black_box(0_u16);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `u64` slice without dead-store elimination.
@@ -43,7 +43,7 @@ pub fn zeroize_slice_u64(buf: &mut [u64]) {
         *slot = black_box(0_u64);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `i16` slice without dead-store elimination.
@@ -53,7 +53,7 @@ pub fn zeroize_slice_i16(buf: &mut [i16]) {
         *slot = black_box(0_i16);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `i128` slice without dead-store elimination.
@@ -63,7 +63,7 @@ pub fn zeroize_slice_i128(buf: &mut [i128]) {
         *slot = black_box(0_i128);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `Q64_64` slice without dead-store elimination.
@@ -73,7 +73,7 @@ pub fn zeroize_slice_q64(buf: &mut [Q64_64]) {
         slot.0 = black_box(0_i128);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `CFixQ64` slice without dead-store elimination.
@@ -84,7 +84,7 @@ pub fn zeroize_slice_cfixq64(buf: &mut [CFixQ64]) {
         slot.im.0 = black_box(0_i128);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `CFixQ32_64` slice without dead-store elimination.
@@ -99,7 +99,7 @@ pub fn zeroize_slice_cfixq32_64(buf: &mut [CFixQ32_64]) {
         slot.im.hi = black_box(0_i32);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `CFixQ2_62` slice without dead-store elimination.
@@ -110,7 +110,7 @@ pub fn zeroize_slice_cfixq2_62(buf: &mut [CFixQ2_62]) {
         slot.im.0 = black_box(0_i64);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `LeafParam` slice without dead-store elimination.
@@ -121,7 +121,7 @@ pub fn zeroize_slice_leaf_param(buf: &mut [LeafParam]) {
         slot.ccs.0 = black_box(0_i128);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// Zeroizes a mutable `CompactLeafQ0_64` slice without dead-store elimination.
@@ -132,7 +132,7 @@ pub fn zeroize_slice_compact_leaf(buf: &mut [CompactLeafQ0_64]) {
         slot.ccs_u64 = black_box(0_u64);
     }
     black_box(buf.as_mut_ptr());
-    compiler_fence(Ordering::SeqCst);
+    fence(Ordering::SeqCst);
 }
 
 /// RAII stack workspace guard for `[u8; N]` that zeroizes on drop across every exit path.
